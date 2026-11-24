@@ -170,11 +170,11 @@ function add_property_references!(figure, data)
             end
             level = sum(rates) / length(rates)
             hline!(figure[index], [level]; color="#777777", linestyle=style,
-                linewidth=1, label=domain == "bitvectors" ? label : false)
+                linewidth=1, label=false)
+            annotate!(figure[index], 10.0^(log10(xlims(figure[index])[1]) + 0.04 * log10(xlims(figure[index])[2] / xlims(figure[index])[1])), level + 2, Plots.text("≤1 property", 5, "#777777", :left))
             println("$domain $label: $level%")
         end
     end
-    plot!(figure[2]; legendfontsize=5, legendtitlefontsize=5)
     return figure
 end
 
@@ -185,44 +185,38 @@ function shared_solves(data, domain, cap)
         if r.solved && default[key][fold].solved]
 end
 
-function shared_performance(data, field, xlabel)
-    panels = Plots.Plot[]
-    all_costs = [getproperty(getproperty(pair, method), field)
-        for (domain, _) in DOMAINS for cap in BATCH_CAPS
-        for pair in shared_solves(data, domain, cap) for method in (:batch, :default)]
-    lower, upper = extrema(all_costs)
-    @assert lower > 0
-    limits = (lower / 1.2, upper * 1.12)
-    for (i, cap) in enumerate(BATCH_CAPS), (domain, title) in DOMAINS
-        pairs = shared_solves(data, domain, cap)
-        run_counts = Dict(run => count(pair -> pair.run == run, pairs) for run in 1:5)
-        @assert all(>(0), values(run_counts)) "Every repetition must have shared solves."
-        ax = panel("$title · Batch $cap (n=$(length(pairs)))";
-            xlabel=cap == last(BATCH_CAPS) ? xlabel : "",
-            ylabel=domain == "strings" ? "Shared solves completed" : "",
-            xscale=:log10, xlims=limits, ylims=(0, 103), yticks=0:25:100,
-            yformatter=y -> "$(round(Int, y))%",
-            legend=(i == 1 && domain == "bitvectors") ? :bottomright : false)
-        for (method, color, style, label) in (
-                (:batch, COLORS[2], :solid, "Batch"),
-                (:default, COLORS[1], :dash, "Default Phalcon"))
-            events = sort!([(getproperty(getproperty(pair, method), field),
-                100 / (5 * run_counts[pair.run])) for pair in pairs])
-            levels = cumsum(last.(events))
-            @assert isapprox(last(levels), 100; atol=1e-8)
-            plot!(ax, [limits[1]; first.(events); limits[2]], [0; levels; 100];
-                seriestype=:steppost, color, linestyle=style, linewidth=1.5, label)
+function shared_performance(data, cap, field, xlabel; return_parts=false)
+    matched = Dict()
+    for (domain, _) in DOMAINS
+        for method in (cap, :default)
+            groups = Dict()
+            for (key, folds) in data[domain, method]
+                keep = Dict(index => r for (index, r) in folds
+                    if data[domain, cap][key][index].solved &&
+                        data[domain, :default][key][index].solved)
+                isempty(keep) || (groups[key] = keep)
+            end
+            @assert Set(first.(keys(groups))) == Set(1:5)
+            matched[domain, method] = groups
         end
-        push!(panels, ax)
     end
-    return plot(panels...; layout=(4, 2), size=(PAPER_WIDTH, 650))
+    domains = Tuple((domain, "$title · Batch $cap") for (domain, title) in DOMAINS)
+    return performance(matched, (cap, :default), field, xlabel;
+        series_label=batch_label, domains=DOMAINS, return_parts)
 end
 
 function save_shared_comparisons(data, output)
-    save_figure(shared_performance(data, :seconds, "Execution time per fold (s)"),
-        output, "06_shared_solves_execution_time")
-    save_figure(shared_performance(data, :programs, "Programs enumerated per fold"),
-        output, "07_shared_solves_program_enumerations")
+    for cap in BATCH_CAPS
+        time = shared_performance(data, cap, :seconds, "Execution time (s)"; return_parts=true)
+        enums = shared_performance(data, cap, :programs, "Programs enumerated"; return_parts=true)
+        figure = combined_performance(time, enums;
+            experiment_title="Phalcon batch $cap: performance on shared solves", domains=DOMAINS)
+        save_figure(figure, output, "combined_shared_solves_batch$cap")
+        save_figure(shared_performance(data, cap, :seconds, "Execution time per fold (s)"),
+            output, "06_shared_solves_execution_time_batch$cap")
+        save_figure(shared_performance(data, cap, :programs, "Programs enumerated per fold"),
+            output, "07_shared_solves_program_enumerations_batch$cap")
+    end
     open(joinpath(output, "shared_solves_summary.tsv"), "w") do io
         println(io, "domain\tbatch_cap\tshared_fold_runs\tbatch_faster_time\ttied_time\tbatch_fewer_programs\ttied_programs")
         for (domain, _) in DOMAINS, cap in BATCH_CAPS
@@ -236,9 +230,22 @@ function save_shared_comparisons(data, output)
     end
 end
 
+function save_batch_accuracy(data, output; show_bounds=false)
+    time = performance(data, BATCH_SERIES, :seconds, "Execution time (s)";
+        series_label=batch_label, domains=DOMAINS, show_bounds, return_parts=true)
+    enums = performance(data, BATCH_SERIES, :programs, "Programs enumerated";
+        series_label=batch_label, domains=DOMAINS, show_bounds, return_parts=true)
+    add_property_references!(time.panels, data)
+    add_property_references!(enums.panels, data)
+    figure = combined_performance(time, enums;
+        experiment_title="Phalcon batch: property batch size comparison", domains=DOMAINS)
+    save_figure(figure, output, "combined_accuracy_comparison")
+end
+
 function plot_batch(snapshot=BATCH_ROOT, output=joinpath(snapshot, "plots"); show_bounds=false, baseline=BATCH_BASELINE)
     data = add_default!(load_batch(snapshot), baseline)
     mkpath(output)
+    save_batch_accuracy(data, output; show_bounds)
     for (field, label, name) in (
         (:seconds, "Execution time per fold (s)", "01_execution_time"),
         (:programs, "Programs enumerated per fold", "02_program_enumerations"),

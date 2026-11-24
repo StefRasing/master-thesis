@@ -1,0 +1,210 @@
+{
+    "completed_at_utc": "2026-11-18T11:11:30.985",
+    "rng": "Random.Xoshiro",
+    "run_id": "f919e36cf1ac7e5414a40c4f979c8fdf4aefda476a003bdeb3307cb58ebf94b9",
+    "provenance_sha256": "e23cc7b51601f2ca6c78118119bb53945a45edbdab985508a182f852e30634ed",
+    "started_at_utc": "2026-11-18T11:11:23.696",
+    "identity": {
+        "test_indices": [
+            3,
+            5
+        ],
+        "problem": "problem_univ_4",
+        "provenance_sha256": "e23cc7b51601f2ca6c78118119bb53945a45edbdab985508a182f852e30634ed",
+        "fold": 3,
+        "seed": "12654738454877978105",
+        "repetition": 1,
+        "configuration": {
+            "timing_protocol": "warmed_v1",
+            "iterator_options": {
+                "restart_on_property": false,
+                "population_size": 100
+            },
+            "problem_indices": [
+                121,
+                122,
+                123,
+                124
+            ],
+            "shard": null,
+            "phalcon_options": {
+                "restart_on_property": false
+            },
+            "benchmark": "strings",
+            "test_indices": null,
+            "algorithm": "phalcon",
+            "verbose": false,
+            "task_names": null,
+            "timeout": 1800,
+            "reuse_interpreter": true,
+            "run": "2",
+            "seed": 1
+        }
+    },
+    "schema_version": 3,
+    "result": {
+        "problem_name": "problem_univ_4",
+        "solved_train_examples": true,
+        "solution": "replace_cvc(replace_cvc(_arg_2, \"CA\", concat_cvc(concat_cvc(concat_cvc(\"CA\", \",\"), at_cvc(concat_cvc(\"New York\", \"NY\"), len_cvc(_arg_1) - 1)), \"USA\")), concat_cvc(\" \", \"New York\"), concat_cvc(\" \", \"NY\"))",
+        "programs_enumerated": 104144,
+        "properties_enumerated": 32117,
+        "execution_time": 7.177026987075806,
+        "heuristic": [
+            [
+                "replace_cvc(_arg_1, \" \", _arg_out)",
+                1,
+                1781
+            ],
+            [
+                "indexof_cvc(_arg_out, _arg_2, 0)",
+                1,
+                2405
+            ],
+            [
+                "indexof_cvc(_arg_out, \"NY\", 0)",
+                1,
+                2513
+            ],
+            [
+                "replace_cvc(_arg_2, \"New York\", _arg_out)",
+                1,
+                1806
+            ],
+            [
+                "replace_cvc(_arg_2, \"New York\", _arg_out)",
+                1,
+                1806
+            ],
+            [
+                "replace_cvc(_arg_2, \"New York\", _arg_out)",
+                1,
+                1806
+            ],
+            [
+                "suffixof_cvc(\"USA\", _arg_out)",
+                3,
+                3097
+            ],
+            [
+                "len_cvc(_arg_out)",
+                2,
+                2369
+            ]
+        ],
+        "population_costs": [
+            0,
+            0,
+            0,
+            0,
+            99,
+            198,
+            0,
+            0
+        ],
+        "program_synthesis_durations": [
+            0.00018596649169921875,
+            0.08082914352416992,
+            0.1620020866394043,
+            0.33684206008911133,
+            1.1152558326721191,
+            0.8613300323486328,
+            1.2248871326446533,
+            0.40707993507385254,
+            0.4461948871612549
+        ],
+        "property_invention_durations": [
+            0.44426488876342773,
+            0.4527409076690674,
+            0.07620096206665039,
+            0.04546403884887695,
+            0.04660606384277344,
+            0.04686999320983887,
+            0.41492700576782227,
+            0.6652889251708984
+        ],
+        "effective_configuration": {
+            "timeout": 1800,
+            "phalcon": {
+                "restart_on_property": false,
+                "timeout": 1800,
+                "rule_cost_func": {
+                    "function": "#benchmark_adapter##4"
+                },
+                "verbose": false,
+                "max_number_of_properties": 20,
+                "max_output_bytes": 22020096,
+                "property_types": [
+                    "ntString",
+                    "ntInt",
+                    "ntBool"
+                ],
+                "max_property_evaluations": 10000
+            },
+            "iterator": {
+                "max_extension_size": 1,
+                "max_size": 50,
+                "cost": {
+                    "function": "#63"
+                },
+                "rule_costs": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    1,
+                    1,
+                    1,
+                    1,
+                    1,
+                    0,
+                    0,
+                    0,
+                    1,
+                    1,
+                    1,
+                    1,
+                    1,
+                    0,
+                    0,
+                    1,
+                    1,
+                    1
+                ],
+                "restart_on_property": false,
+                "max_generations_without_improvement": 10,
+                "max_initial_population_size": 1,
+                "benchmark": "HerbBenchmarks.PBE_SLIA_Track_2019",
+                "population_size": 100,
+                "candidate_pool_size": 2000
+            }
+        },
+        "fold": 3,
+        "folds": 5,
+        "train_test_split": [
+            [
+                1,
+                2,
+                4,
+                6,
+                7,
+                8
+            ],
+            [
+                3,
+                5
+            ]
+        ],
+        "test_examples": 2,
+        "correct_test_examples": 1,
+        "solved_test_examples": false
+    }
+}

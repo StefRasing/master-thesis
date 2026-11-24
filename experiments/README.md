@@ -15,7 +15,6 @@ experiments/
     ├── Experiments.jl       # Module entry point and imports
     ├── config.jl            # Explicit experiment configuration
     ├── benchmarks.jl        # Benchmark selection and algorithm defaults
-    ├── arc_property_grammar.jl
     ├── runner.jl            # Splitting, synthesis, evaluation, repetition
     ├── io.jl                # Result storage and resume counts
     └── cli.jl               # Command-line argument handling
@@ -33,6 +32,9 @@ julia --project=. experiments/playgrounds/phalcon_strings.jl
 The former top-level named scripts have moved to `presets/`. Playground filenames
 no longer need the `_playground` suffix because their directory identifies them.
 The shared module is loaded with `include("experiments/src/Experiments.jl")`.
+ARC experiments use the full Hodel grammar for program search and extend it
+with the output variable for property enumeration. ARC, strings, and bitvectors
+all charge one per expression rule and zero per other rule.
 Set `ExperimentConfig(verbose=true, ...)` to print Phalcon's search diagnostics.
 It defaults to `false`; an explicit `phalcon_options.verbose` takes precedence.
 Search algorithms remain in the repository's root `src/`; benchmark-specific

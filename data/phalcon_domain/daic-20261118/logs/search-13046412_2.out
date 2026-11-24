@@ -1,0 +1,31 @@
+Starting strings / problem_11440431 / 10 properties / 5 folds
+
+problem_11440431 (fold 1/5)
+  Training: solved  |  Test: unsolved
+  Time: 1.723 s  |  Program candidates: 4985  |  Property candidates: 0
+  Solution: replace_cvc(_arg_1, concat_cvc(" ", "US"), substr_cvc(concat_cvc(_arg_1, "CAN"), 1 + 1, -1 + -1))
+
+problem_11440431 (fold 2/5)
+  Training: solved  |  Test: solved
+  Time: 0.788 s  |  Program candidates: 5749  |  Property candidates: 0
+  Solution: replace_cvc(replace_cvc(_arg_1, concat_cvc(" ", "CAN"), ""), concat_cvc(" ", "US"), "")
+
+problem_11440431 (fold 3/5)
+  Training: solved  |  Test: solved
+  Time: 0.663 s  |  Program candidates: 4937  |  Property candidates: 0
+  Solution: replace_cvc(replace_cvc(replace_cvc(_arg_1, "CAN", "US"), concat_cvc(" ", "US"), ""), concat_cvc(" ", "US"), _arg_1)
+
+problem_11440431 (fold 4/5)
+  Training: solved  |  Test: solved
+  Time: 1.09 s  |  Program candidates: 8545  |  Property candidates: 0
+  Solution: replace_cvc(if suffixof_cvc("US", _arg_1)
+        replace_cvc(_arg_1, "US", "CAN")
+    else
+        _arg_1
+    end, concat_cvc(" ", "CAN"), "")
+
+problem_11440431 (fold 5/5)
+  Training: solved  |  Test: solved
+  Time: 0.847 s  |  Program candidates: 6553  |  Property candidates: 0
+  Solution: replace_cvc(replace_cvc(_arg_1, "US", "CAN"), concat_cvc(" ", "CAN"), "")
+Finished strings / problem_11440431 / 10 properties

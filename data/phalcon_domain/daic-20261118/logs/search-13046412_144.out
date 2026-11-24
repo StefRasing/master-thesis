@@ -1,0 +1,26 @@
+Starting strings / problem_get_middle_name_from_full_name / 40 properties / 4 folds
+
+problem_get_middle_name_from_full_name (fold 1/4)
+  Training: solved  |  Test: unsolved
+  Time: 5.647 s  |  Program candidates: 12279  |  Property candidates: 0
+  Solution: substr_cvc(replace_cvc(substr_cvc(_arg_1, indexof_cvc(_arg_1, " ", 1), indexof_cvc(_arg_1, " ", indexof_cvc(_arg_1, " ", 1) + 1)), " ", ""), if false
+        indexof_cvc(_arg_1, " ", 1)
+    else
+        0
+    end, indexof_cvc(_arg_1, at_cvc(_arg_1, ((1 + 1) + indexof_cvc(_arg_1, " ", 1)) + 1), 1) - 1)
+
+problem_get_middle_name_from_full_name (fold 2/4)
+  Training: solved  |  Test: unsolved
+  Time: 32.347 s  |  Program candidates: 81187  |  Property candidates: 0
+  Solution: substr_cvc(concat_cvc(" ", _arg_1), indexof_cvc(replace_cvc(_arg_1, " ", ""), " ", 1), indexof_cvc(replace_cvc(replace_cvc(_arg_1, substr_cvc(concat_cvc(" ", replace_cvc(_arg_1, at_cvc(_arg_1, 1 + 1), _arg_1)), indexof_cvc(replace_cvc(_arg_1, " ", ""), " ", 1), 1 + 1), " "), " ", _arg_1), at_cvc(_arg_1, 0), 1))
+
+problem_get_middle_name_from_full_name (fold 3/4)
+  Training: solved  |  Test: unsolved
+  Time: 4.583 s  |  Program candidates: 12239  |  Property candidates: 0
+  Solution: substr_cvc(_arg_1, 1 + indexof_cvc(_arg_1, " ", 1), indexof_cvc(substr_cvc(replace_cvc(_arg_1, " ", ""), indexof_cvc(_arg_1, " ", 1), len_cvc(_arg_1)), " ", 1))
+
+problem_get_middle_name_from_full_name (fold 4/4)
+  Training: solved  |  Test: unsolved
+  Time: 19.045 s  |  Program candidates: 48087  |  Property candidates: 0
+  Solution: substr_cvc(_arg_1, indexof_cvc(_arg_1, " ", 1) + 1, indexof_cvc(replace_cvc(_arg_1, " ", _arg_1), at_cvc(_arg_1, (1 + ((1 - (-1 + indexof_cvc(_arg_1, at_cvc(_arg_1, 0), 1))) + 1)) + 1), 1))
+Finished strings / problem_get_middle_name_from_full_name / 40 properties

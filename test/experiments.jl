@@ -76,8 +76,18 @@ end
     @test strings.property_options.property_types == [:ntString, :ntInt, :ntBool]
     @test bitvectors.property_options.property_types == [:Start]
     @test arc.candidate_pool_size == 10000
-    @test !arc.rule_cost(:(objects(x)))
+    @test arc.rule_cost === strings.rule_cost === bitvectors.rule_cost
+    @test arc.rule_cost(:(objects(x)))
+    @test arc.rule_cost(:(asgrid(x)))
     @test arc.rule_cost(:(rotate(x)))
+    @test !arc.rule_cost(:_arg_1)
+    arc_tasks = Experiments.benchmark_tasks(
+        ExperimentConfig(benchmark=:arc, problem_indices=1:1), arc)
+    arc_grammar = only(arc_tasks).grammar
+    @test arc_grammar === arc.benchmark.grammar_hodel
+    property_grammar = arc.property_options.grammar_to_property_grammar(arc_grammar)
+    @test property_grammar.rules == [arc_grammar.rules; :_arg_out]
+    @test Experiments.domain_property_grammar(arc_tasks, arc).rules == property_grammar.rules
     @test_throws ArgumentError benchmark_adapter(:unknown)
     tasks = Experiments.benchmark_tasks(ExperimentConfig(), strings)
     expected_names = [String(s)[9:end] for s in names(strings.benchmark; all=true)

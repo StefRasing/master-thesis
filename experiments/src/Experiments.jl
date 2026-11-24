@@ -6,7 +6,6 @@ using Random, SHA, Dates
 include("../../src/PhalconModule.jl")
 using .Phalcon
 include("io.jl")
-include("arc_property_grammar.jl")
 
 export ExperimentConfig, benchmark_adapter, run_experiment, run_domain_ranking, main
 

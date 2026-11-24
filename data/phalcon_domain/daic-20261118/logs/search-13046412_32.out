@@ -1,0 +1,41 @@
+Starting strings / problem_31753108 / 40 properties / 3 folds
+
+problem_31753108 (fold 1/3)
+  Training: solved  |  Test: unsolved
+  Time: 4.632 s  |  Program candidates: 12698  |  Property candidates: 0
+  Solution: substr_cvc(_arg_1, indexof_cvc(_arg_1, " ", 5) + 1, 5 + if prefixof_cvc(" ", _arg_1)
+            indexof_cvc(_arg_1, " ", 5) + if prefixof_cvc(" ", if false
+                            _arg_1
+                        else
+                            int_to_str_cvc(5)
+                        end)
+                    -1 + -1
+                else
+                    1
+                end
+        else
+            4
+        end)
+
+problem_31753108 (fold 2/3)
+  Training: solved  |  Test: unsolved
+  Time: 11.202 s  |  Program candidates: 35265  |  Property candidates: 0
+  Solution: substr_cvc(concat_cvc(_arg_1, " "), indexof_cvc(_arg_1, " ", 5) - -1, (indexof_cvc(_arg_1, " ", indexof_cvc(substr_cvc(_arg_1, 5, 5), " ", 2) - -1) + 5) + 1)
+
+problem_31753108 (fold 3/3)
+  Training: solved  |  Test: unsolved
+  Time: 4.47 s  |  Program candidates: 14950  |  Property candidates: 0
+  Solution: substr_cvc(_arg_1, if prefixof_cvc(" ", _arg_1)
+        indexof_cvc(_arg_1, substr_cvc(_arg_1, ((5 + 3) + 5) + 4, if prefixof_cvc(" ", _arg_1)
+                    5 + 1
+                else
+                    5
+                end), 0)
+    else
+        (5 + 4) + 5
+    end, 5 + if prefixof_cvc(" ", _arg_1)
+            1
+        else
+            5 + indexof_cvc(concat_cvc(_arg_1, " "), concat_cvc(_arg_1, _arg_1), 5)
+        end)
+Finished strings / problem_31753108 / 40 properties

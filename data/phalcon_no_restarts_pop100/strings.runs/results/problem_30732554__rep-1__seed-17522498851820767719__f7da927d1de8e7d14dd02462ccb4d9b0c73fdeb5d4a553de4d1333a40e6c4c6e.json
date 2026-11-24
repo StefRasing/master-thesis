@@ -1,0 +1,194 @@
+{
+    "completed_at_utc": "2026-11-18T11:10:41.313",
+    "rng": "Random.Xoshiro",
+    "run_id": "f7da927d1de8e7d14dd02462ccb4d9b0c73fdeb5d4a553de4d1333a40e6c4c6e",
+    "provenance_sha256": "e23cc7b51601f2ca6c78118119bb53945a45edbdab985508a182f852e30634ed",
+    "started_at_utc": "2026-11-18T11:10:33.983",
+    "identity": {
+        "test_indices": [
+            1
+        ],
+        "problem": "problem_30732554",
+        "provenance_sha256": "e23cc7b51601f2ca6c78118119bb53945a45edbdab985508a182f852e30634ed",
+        "fold": 2,
+        "seed": "17522498851820767719",
+        "repetition": 1,
+        "configuration": {
+            "timing_protocol": "warmed_v1",
+            "iterator_options": {
+                "restart_on_property": false,
+                "population_size": 100
+            },
+            "problem_indices": [
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+            ],
+            "shard": null,
+            "phalcon_options": {
+                "restart_on_property": false
+            },
+            "benchmark": "strings",
+            "test_indices": null,
+            "algorithm": "phalcon",
+            "verbose": false,
+            "task_names": null,
+            "timeout": 1800,
+            "reuse_interpreter": true,
+            "run": "1",
+            "seed": 1
+        }
+    },
+    "schema_version": 3,
+    "result": {
+        "problem_name": "problem_30732554",
+        "solved_train_examples": true,
+        "solution": "if contains_cvc(_arg_1, \" \")\n    substr_cvc(_arg_1, 0, indexof_cvc(_arg_1, \"|\", 1))\nelse\n    _arg_1\nend",
+        "programs_enumerated": 210057,
+        "properties_enumerated": 15204,
+        "execution_time": 7.219052791595459,
+        "heuristic": [
+            [
+                "replace_cvc(replace_cvc(_arg_1, \"|\", _arg_out), _arg_out, _arg_1)",
+                1,
+                4190
+            ],
+            [
+                "indexof_cvc(_arg_1, _arg_out, 0)",
+                1,
+                373
+            ],
+            [
+                "at_cvc(_arg_out, 1)",
+                1,
+                169
+            ],
+            [
+                "replace_cvc(_arg_1, concat_cvc(_arg_out, \"|\"), _arg_out)",
+                1,
+                3573
+            ],
+            [
+                "replace_cvc(_arg_1, concat_cvc(_arg_out, \"|\"), _arg_out)",
+                1,
+                3573
+            ],
+            [
+                "replace_cvc(_arg_1, _arg_out, replace_cvc(_arg_out, _arg_1, \"\"))",
+                1,
+                1663
+            ],
+            [
+                "replace_cvc(_arg_1, _arg_out, replace_cvc(_arg_out, _arg_1, \"\"))",
+                1,
+                1663
+            ]
+        ],
+        "population_costs": [
+            0,
+            0,
+            99,
+            198,
+            297,
+            199,
+            298
+        ],
+        "program_synthesis_durations": [
+            0.004639863967895508,
+            0.2325899600982666,
+            1.5193278789520264,
+            0.5789108276367188,
+            0.5011370182037354,
+            1.2338948249816895,
+            0.7037241458892822,
+            1.028325080871582
+        ],
+        "property_invention_durations": [
+            0.8945419788360596,
+            0.00457310676574707,
+            0.0030050277709960938,
+            0.07188200950622559,
+            0.059239864349365234,
+            0.02372884750366211,
+            0.023541927337646484
+        ],
+        "effective_configuration": {
+            "timeout": 1800,
+            "phalcon": {
+                "restart_on_property": false,
+                "timeout": 1800,
+                "rule_cost_func": {
+                    "function": "#benchmark_adapter##4"
+                },
+                "verbose": false,
+                "max_number_of_properties": 20,
+                "max_output_bytes": 22020096,
+                "property_types": [
+                    "ntString",
+                    "ntInt",
+                    "ntBool"
+                ],
+                "max_property_evaluations": 10000
+            },
+            "iterator": {
+                "max_extension_size": 1,
+                "max_size": 50,
+                "cost": {
+                    "function": "#63"
+                },
+                "rule_costs": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    1,
+                    1,
+                    1,
+                    1,
+                    1,
+                    0,
+                    0,
+                    0,
+                    1,
+                    1,
+                    1,
+                    1,
+                    1,
+                    1,
+                    0,
+                    0,
+                    1,
+                    1,
+                    1,
+                    1
+                ],
+                "restart_on_property": false,
+                "max_generations_without_improvement": 10,
+                "max_initial_population_size": 1,
+                "benchmark": "HerbBenchmarks.PBE_SLIA_Track_2019",
+                "population_size": 100,
+                "candidate_pool_size": 2000
+            }
+        },
+        "fold": 2,
+        "folds": 4,
+        "train_test_split": [
+            [
+                2,
+                3,
+                4
+            ],
+            [
+                1
+            ]
+        ],
+        "test_examples": 1,
+        "correct_test_examples": 1,
+        "solved_test_examples": true
+    }
+}

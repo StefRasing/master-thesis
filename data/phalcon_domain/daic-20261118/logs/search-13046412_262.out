@@ -1,0 +1,29 @@
+Starting strings / problem_strip_non_numeric_characters / 10 properties / 3 folds
+
+problem_strip_non_numeric_characters (fold 1/3)
+  Training: solved  |  Test: unsolved
+  Time: 1.312 s  |  Program candidates: 6365  |  Property candidates: 0
+  Solution: substr_cvc(replace_cvc(_arg_1, " ", ""), indexof_cvc(_arg_1, "%", 1), indexof_cvc(_arg_1, " ", 1))
+
+problem_strip_non_numeric_characters (fold 2/3)
+  Training: solved  |  Test: unsolved
+  Time: 0.847 s  |  Program candidates: 7916  |  Property candidates: 0
+  Solution: substr_cvc(_arg_1, if contains_cvc(_arg_1, "%")
+        9 + 5
+    else
+        0
+    end, 3)
+
+problem_strip_non_numeric_characters (fold 3/3)
+  Training: solved  |  Test: unsolved
+  Time: 0.706 s  |  Program candidates: 9205  |  Property candidates: 0
+  Solution: if contains_cvc(_arg_1, "%")
+    substr_cvc(_arg_1, if contains_cvc(_arg_1, "%")
+            9 + indexof_cvc(_arg_1, " ", 1)
+        else
+            7
+        end, 6)
+else
+    substr_cvc(_arg_1, 0, 3)
+end
+Finished strings / problem_strip_non_numeric_characters / 10 properties

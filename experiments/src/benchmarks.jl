@@ -1,16 +1,18 @@
+expression_rule_cost(rule) = rule isa Expr
+
 """Benchmark-specific selection, grammar, metric, and search defaults."""
 function benchmark_adapter(kind::Symbol)
     if kind == :arc
         return (benchmark=HerbBenchmarks.ARC_AGI1,
-            rule_cost=r -> r isa Expr && !(r.args[1] in [:objects, :asgrid]),
+            rule_cost=expression_rule_cost,
             distance=hamming_distance, candidate_pool_size=10000,
             property_options=(property_types=[:Grid, :Objects, :Object, :Indices, :IntContainer, :IntegerTuple, :Integer, :Boolean],
-                grammar_to_property_grammar=_ -> Phalcon._grammar_to_property_grammar(property_grammar_hodel),
+                grammar_to_property_grammar=Phalcon._grammar_to_property_grammar,
                 display_outputs=HerbBenchmarks.ARC_AGI1.visualize, max_output_bytes=21 * 1024^2))
     elseif kind == :strings || kind == :bitvectors
         strings = kind == :strings
         return (benchmark=strings ? HerbBenchmarks.PBE_SLIA_Track_2019 : HerbBenchmarks.PBE_BV_Track_2018,
-            rule_cost=r -> r isa Expr, distance=strings ? levenshtein : hamming_distance,
+            rule_cost=expression_rule_cost, distance=strings ? levenshtein : hamming_distance,
             candidate_pool_size=2000,
             property_options=strings ? (property_types=[:ntString, :ntInt, :ntBool], max_output_bytes=21 * 1024^2) :
                 (property_types=[:Start],))

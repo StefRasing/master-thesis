@@ -1,0 +1,47 @@
+Starting strings / problem_41503046 / 5 properties / 5 folds
+
+problem_41503046 (fold 1/5)
+  Training: solved  |  Test: solved
+  Time: 2.15 s  |  Program candidates: 9994  |  Property candidates: 0
+  Solution: substr_cvc(_arg_1, 0, indexof_cvc(_arg_1, " ", indexof_cvc(if contains_cvc(_arg_1, "ssp.")
+                concat_cvc("ssp.", _arg_1)
+            else
+                _arg_1
+            end, " ", 1)))
+
+problem_41503046 (fold 2/5)
+  Training: solved  |  Test: solved
+  Time: 0.882 s  |  Program candidates: 9634  |  Property candidates: 0
+  Solution: substr_cvc(_arg_1, len_cvc(at_cvc("ssp.", len_cvc("ssp."))), if contains_cvc(_arg_1, "ssp.")
+        indexof_cvc(_arg_1, concat_cvc(" ", "ssp."), 1)
+    else
+        indexof_cvc(concat_cvc(_arg_1, " "), " ", 1)
+    end)
+
+problem_41503046 (fold 3/5)
+  Training: solved  |  Test: solved
+  Time: 0.577 s  |  Program candidates: 6374  |  Property candidates: 0
+  Solution: substr_cvc(_arg_1, indexof_cvc(_arg_1, at_cvc(_arg_1, 0), 1) + 1, indexof_cvc(_arg_1, if contains_cvc(_arg_1, "ssp.")
+            concat_cvc(" ", "ssp.")
+        else
+            " "
+        end, 1))
+
+problem_41503046 (fold 4/5)
+  Training: solved  |  Test: solved
+  Time: 1.255 s  |  Program candidates: 14438  |  Property candidates: 0
+  Solution: replace_cvc(substr_cvc(_arg_1, 0, if contains_cvc(_arg_1, "ssp.")
+            1 + indexof_cvc(_arg_1, "ssp.", 1)
+        else
+            indexof_cvc(_arg_1, " ", 1)
+        end), concat_cvc(" ", at_cvc("ssp.", 1)), at_cvc(_arg_1, -1 + -1))
+
+problem_41503046 (fold 5/5)
+  Training: solved  |  Test: solved
+  Time: 0.684 s  |  Program candidates: 7410  |  Property candidates: 0
+  Solution: substr_cvc(_arg_1, 0, indexof_cvc(_arg_1, if contains_cvc(_arg_1, "ssp.")
+            concat_cvc(" ", "ssp.")
+        else
+            ""
+        end, indexof_cvc(_arg_1, " ", 1)))
+Finished strings / problem_41503046 / 5 properties

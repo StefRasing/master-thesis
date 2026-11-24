@@ -1,0 +1,29 @@
+Starting strings / problem_31753108 / 20 properties / 3 folds
+
+problem_31753108 (fold 1/3)
+  Training: solved  |  Test: unsolved
+  Time: 3.49 s  |  Program candidates: 12374  |  Property candidates: 0
+  Solution: substr_cvc(_arg_1, (if prefixof_cvc(" ", _arg_1)
+                1
+            else
+                5
+            end + 4) + 5, 5 + if prefixof_cvc(" ", _arg_1)
+            5 + 5
+        else
+            4
+        end)
+
+problem_31753108 (fold 2/3)
+  Training: solved  |  Test: unsolved
+  Time: 5.586 s  |  Program candidates: 35265  |  Property candidates: 0
+  Solution: substr_cvc(concat_cvc(_arg_1, " "), indexof_cvc(_arg_1, " ", 5) - -1, (indexof_cvc(_arg_1, " ", indexof_cvc(substr_cvc(_arg_1, 5, 5), " ", 2) - -1) + 5) + 1)
+
+problem_31753108 (fold 3/3)
+  Training: solved  |  Test: unsolved
+  Time: 1.783 s  |  Program candidates: 11494  |  Property candidates: 0
+  Solution: substr_cvc(_arg_1, 1 + indexof_cvc(_arg_1, " ", 5), if prefixof_cvc(" ", _arg_1)
+        5 + 1
+    else
+        (-1 - 3) + indexof_cvc(_arg_1, " ", 5)
+    end)
+Finished strings / problem_31753108 / 20 properties

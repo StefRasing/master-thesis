@@ -1,0 +1,154 @@
+{
+    "completed_at_utc": "2026-11-18T11:11:38.172",
+    "rng": "Random.Xoshiro",
+    "run_id": "c51d863ababf2fc437bb83fa2ff88aa61cc801596e6855730f0c4346f0af4417",
+    "provenance_sha256": "e23cc7b51601f2ca6c78118119bb53945a45edbdab985508a182f852e30634ed",
+    "started_at_utc": "2026-11-18T11:11:35.817",
+    "identity": {
+        "test_indices": [
+            2
+        ],
+        "problem": "problem_bikes",
+        "provenance_sha256": "e23cc7b51601f2ca6c78118119bb53945a45edbdab985508a182f852e30634ed",
+        "fold": 5,
+        "seed": "17990623602408008258",
+        "repetition": 1,
+        "configuration": {
+            "timing_protocol": "warmed_v1",
+            "iterator_options": {
+                "restart_on_property": false,
+                "population_size": 100
+            },
+            "problem_indices": [
+                25,
+                26,
+                27,
+                28,
+                29,
+                30
+            ],
+            "shard": null,
+            "phalcon_options": {
+                "restart_on_property": false
+            },
+            "benchmark": "strings",
+            "test_indices": null,
+            "algorithm": "phalcon",
+            "verbose": false,
+            "task_names": null,
+            "timeout": 1800,
+            "reuse_interpreter": true,
+            "run": "2",
+            "seed": 1
+        }
+    },
+    "schema_version": 3,
+    "result": {
+        "problem_name": "problem_bikes",
+        "solved_train_examples": true,
+        "solution": "substr_cvc(_arg_1, 0, (len_cvc(_arg_1) - 4) + 1)",
+        "programs_enumerated": 52960,
+        "properties_enumerated": 3305,
+        "execution_time": 2.2545580863952637,
+        "heuristic": [
+            [
+                "replace_cvc(_arg_1, _arg_out, at_cvc(_arg_out, 5))",
+                1,
+                1117
+            ],
+            [
+                "replace_cvc(_arg_1, int_to_str_cvc(1), _arg_out)",
+                1,
+                2188
+            ]
+        ],
+        "population_costs": [
+            0,
+            490
+        ],
+        "program_synthesis_durations": [
+            0.007662057876586914,
+            0.4040701389312744,
+            0.6902070045471191
+        ],
+        "property_invention_durations": [
+            0.7946491241455078,
+            0.07550907135009766
+        ],
+        "effective_configuration": {
+            "timeout": 1800,
+            "phalcon": {
+                "restart_on_property": false,
+                "timeout": 1800,
+                "rule_cost_func": {
+                    "function": "#benchmark_adapter##4"
+                },
+                "verbose": false,
+                "max_number_of_properties": 20,
+                "max_output_bytes": 22020096,
+                "property_types": [
+                    "ntString",
+                    "ntInt",
+                    "ntBool"
+                ],
+                "max_property_evaluations": 10000
+            },
+            "iterator": {
+                "max_extension_size": 1,
+                "max_size": 50,
+                "cost": {
+                    "function": "#63"
+                },
+                "rule_costs": [
+                    0,
+                    0,
+                    0,
+                    1,
+                    1,
+                    1,
+                    1,
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    1,
+                    1,
+                    1,
+                    1,
+                    0,
+                    0,
+                    1,
+                    1,
+                    1
+                ],
+                "restart_on_property": false,
+                "max_generations_without_improvement": 10,
+                "max_initial_population_size": 1,
+                "benchmark": "HerbBenchmarks.PBE_SLIA_Track_2019",
+                "population_size": 100,
+                "candidate_pool_size": 2000
+            }
+        },
+        "fold": 5,
+        "folds": 5,
+        "train_test_split": [
+            [
+                1,
+                3,
+                4,
+                5,
+                6
+            ],
+            [
+                2
+            ]
+        ],
+        "test_examples": 1,
+        "correct_test_examples": 1,
+        "solved_test_examples": true
+    }
+}

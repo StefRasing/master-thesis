@@ -1,0 +1,22 @@
+Starting strings / problem_remove_file_extension_from_filename / 10 properties / 4 folds
+
+problem_remove_file_extension_from_filename (fold 1/4)
+  Training: solved  |  Test: solved
+  Time: 1.219 s  |  Program candidates: 2493  |  Property candidates: 0
+  Solution: substr_cvc(concat_cvc(" ", _arg_1), indexof_cvc(_arg_1, substr_cvc(_arg_1, 1, indexof_cvc(_arg_1, ".", 1)), 1), indexof_cvc(_arg_1, ".", 1))
+
+problem_remove_file_extension_from_filename (fold 2/4)
+  Training: solved  |  Test: solved
+  Time: 0.807 s  |  Program candidates: 5481  |  Property candidates: 0
+  Solution: replace_cvc(substr_cvc(_arg_1, 0, indexof_cvc(_arg_1, ".", 1)), ".", _arg_1)
+
+problem_remove_file_extension_from_filename (fold 3/4)
+  Training: solved  |  Test: solved
+  Time: 0.339 s  |  Program candidates: 2377  |  Property candidates: 0
+  Solution: substr_cvc(concat_cvc(" ", _arg_1), 1, indexof_cvc(_arg_1, ".", 1))
+
+problem_remove_file_extension_from_filename (fold 4/4)
+  Training: solved  |  Test: solved
+  Time: 0.317 s  |  Program candidates: 2401  |  Property candidates: 0
+  Solution: replace_cvc(substr_cvc(concat_cvc(".", _arg_1), 1, indexof_cvc(_arg_1, ".", 1)), ".", replace_cvc(".", "", concat_cvc(_arg_1, " ")))
+Finished strings / problem_remove_file_extension_from_filename / 10 properties

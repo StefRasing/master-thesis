@@ -1,0 +1,202 @@
+{
+    "completed_at_utc": "2026-11-18T11:10:25.058",
+    "rng": "Random.Xoshiro",
+    "run_id": "73eb4ea59030da69e960c7d362980adb2e699cf82a2951292d392dfe6bf6a597",
+    "provenance_sha256": "e23cc7b51601f2ca6c78118119bb53945a45edbdab985508a182f852e30634ed",
+    "started_at_utc": "2026-11-18T11:10:13.976",
+    "identity": {
+        "test_indices": [
+            1
+        ],
+        "problem": "problem_extract_nth_word_from_text_string",
+        "provenance_sha256": "e23cc7b51601f2ca6c78118119bb53945a45edbdab985508a182f852e30634ed",
+        "fold": 1,
+        "seed": "10064117753843887941",
+        "repetition": 1,
+        "configuration": {
+            "timing_protocol": "warmed_v1",
+            "iterator_options": {
+                "restart_on_property": false,
+                "population_size": 100
+            },
+            "problem_indices": [
+                55,
+                56,
+                57,
+                58,
+                59,
+                60
+            ],
+            "shard": null,
+            "phalcon_options": {
+                "restart_on_property": false
+            },
+            "benchmark": "strings",
+            "test_indices": null,
+            "algorithm": "phalcon",
+            "verbose": false,
+            "task_names": null,
+            "timeout": 1800,
+            "reuse_interpreter": true,
+            "run": "2",
+            "seed": 1
+        }
+    },
+    "schema_version": 3,
+    "result": {
+        "problem_name": "problem_extract_nth_word_from_text_string",
+        "solved_train_examples": true,
+        "solution": "substr_cvc(if 1 == _arg_2\n        _arg_1\n    else\n        concat_cvc(\" \", substr_cvc(_arg_1, (((-1 + _arg_2) - 1) + _arg_2) + _arg_2, indexof_cvc(_arg_1, \" \", _arg_2)))\n    end, -1 + _arg_2, indexof_cvc(_arg_1, \" \", _arg_2))",
+        "programs_enumerated": 186651,
+        "properties_enumerated": 10843,
+        "execution_time": 9.928442001342773,
+        "heuristic": [
+            [
+                "indexof_cvc(_arg_out, at_cvc(_arg_1, _arg_2), 1)",
+                1,
+                7314
+            ],
+            [
+                "replace_cvc(_arg_1, replace_cvc(_arg_1, _arg_out, \"\"), _arg_1)",
+                1,
+                1472
+            ],
+            [
+                "replace_cvc(_arg_1, concat_cvc(_arg_out, \" \"), _arg_out)",
+                1,
+                1772
+            ],
+            [
+                "replace_cvc(_arg_out, \" \", \"\")",
+                1,
+                57
+            ],
+            [
+                "replace_cvc(_arg_out, \" \", \"\")",
+                1,
+                57
+            ],
+            [
+                "replace_cvc(_arg_out, \" \", \"\")",
+                1,
+                57
+            ],
+            [
+                "replace_cvc(_arg_out, \" \", \"\")",
+                1,
+                57
+            ],
+            [
+                "replace_cvc(_arg_out, \" \", \"\")",
+                1,
+                57
+            ]
+        ],
+        "population_costs": [
+            0,
+            0,
+            0,
+            93,
+            194,
+            293,
+            392,
+            491
+        ],
+        "program_synthesis_durations": [
+            0.1728649139404297,
+            0.10705804824829102,
+            0.40816712379455566,
+            2.5315589904785156,
+            1.1081199645996094,
+            0.9364240169525146,
+            0.9288918972015381,
+            0.930535078048706,
+            0.20993900299072266
+        ],
+        "property_invention_durations": [
+            1.6087298393249512,
+            0.05654096603393555,
+            0.05074000358581543,
+            0.0009920597076416016,
+            0.001010894775390625,
+            0.0009989738464355469,
+            0.0010960102081298828,
+            0.001024007797241211
+        ],
+        "effective_configuration": {
+            "timeout": 1800,
+            "phalcon": {
+                "restart_on_property": false,
+                "timeout": 1800,
+                "rule_cost_func": {
+                    "function": "#benchmark_adapter##4"
+                },
+                "verbose": false,
+                "max_number_of_properties": 20,
+                "max_output_bytes": 22020096,
+                "property_types": [
+                    "ntString",
+                    "ntInt",
+                    "ntBool"
+                ],
+                "max_property_evaluations": 10000
+            },
+            "iterator": {
+                "max_extension_size": 1,
+                "max_size": 50,
+                "cost": {
+                    "function": "#63"
+                },
+                "rule_costs": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    1,
+                    1,
+                    1,
+                    1,
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    1,
+                    1,
+                    1,
+                    1,
+                    1,
+                    0,
+                    0,
+                    1,
+                    1,
+                    1,
+                    1
+                ],
+                "restart_on_property": false,
+                "max_generations_without_improvement": 10,
+                "max_initial_population_size": 1,
+                "benchmark": "HerbBenchmarks.PBE_SLIA_Track_2019",
+                "population_size": 100,
+                "candidate_pool_size": 2000
+            }
+        },
+        "fold": 1,
+        "folds": 4,
+        "train_test_split": [
+            [
+                2,
+                3,
+                4
+            ],
+            [
+                1
+            ]
+        ],
+        "test_examples": 1,
+        "correct_test_examples": 0,
+        "solved_test_examples": false
+    }
+}

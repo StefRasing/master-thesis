@@ -29,32 +29,54 @@ function comparison_metadata(root, population)
 end
 
 function comparison_plot(old, new, field, xlabel)
-    ax = panel("Strings"; xlabel, ylabel="Folds solved", legend=:outerbottom, legend_column=2,
-        ylims=(0, 103), yticks=0:20:100, yformatter=y -> "$(round(Int, y))%")
-    labels = ("Old ($OLD_POPULATION)", "New ($NEW_POPULATION)")
-    # A fold can solve before inventing any properties.
+    # Both variants use historical populations, so neither is default Phalcon.
+    styles = performance_styles((:old, :new); default_keys=())
+    labels = ("Old heuristic (population $OLD_POPULATION)", "New heuristic (population $NEW_POPULATION)")
     zero_allowed = field == :properties
     coordinate(x) = zero_allowed ? x + 1 : x
     lower, upper = extrema(coordinate(getproperty(fold, field)) for fold in [old; new])
     limits = (zero_allowed ? 1.0 : lower / 1.3, upper * 1.12)
-    plot!(ax; xscale=:log10, xlims=limits, xformatter=x -> "1e$(round(Int, log10(x)))")
+    ax = panel("Strings"; xlabel, ylabel="Accuracy (%)", legend=false,
+        xscale=:log10, xlims=limits, ylims=(0, 103), yticks=0:20:100,
+        xformatter=x -> "1e$(round(Int, log10(x)))")
     if zero_allowed
-        plot!(ax; xformatter=:auto)
-        ticks = filter(x -> x + 1 <= limits[2], [0, 2, 5, 10, 20, 50, 100, 500, 1000])
-        plot!(ax; xticks=(ticks .+ 1, string.(ticks)))
+        ticks = filter(x -> x + 1 <= limits[2], [0, 2, 10, 50, 200, 1000])
+        plot!(ax; xformatter=:auto, xticks=(ticks .+ 1, string.(ticks)))
     end
-    for (i, (rows, color, label, marker)) in enumerate(zip((old, new), COLORS, labels, MARKERS))
-        for (criterion, linestyle) in ((:solved, :solid), (:training_solved, :dot))
-            costs = sort!([coordinate(getproperty(fold, field)) for fold in rows if getproperty(fold, criterion)])
-            accuracy = 100 .* (1:length(costs)) ./ length(rows)
-            plot_steps!(ax, [limits[1]; costs; limits[2]],
-                [0; accuracy; 100 * length(costs) / length(rows)], color, marker, i, linestyle;
-                label=criterion === :solved ? label : false)
+    entries = NamedTuple[]
+    for (i, (rows, (color, marker), method)) in enumerate(zip((old, new), styles, labels))
+        run_counts = Dict(run => count(row -> row.run == run, rows) for run in unique(row.run for row in rows))
+        endpoints = Float64[]
+        for (criterion, linestyle) in ((:solved, :solid), (:training_solved, :dash))
+            events = sort!([(coordinate(getproperty(fold, field)),
+                100 / (length(run_counts) * run_counts[fold.run]))
+                for fold in rows if getproperty(fold, criterion)])
+            accuracy = cumsum(last.(events))
+            final_accuracy = sum(last, events; init=0.0)
+            push!(endpoints, final_accuracy)
+            plot_steps!(ax, [limits[1]; first.(events); limits[2]],
+                [0; accuracy; final_accuracy], color, marker, i, linestyle)
         end
+        push!(entries, (; method, color, marker, test=first(endpoints), training=last(endpoints)))
     end
-    plot!(ax, [NaN], [NaN]; color=:black, linewidth=2, label="Test")
-    plot!(ax, [NaN], [NaN]; color=:black, linewidth=2, linestyle=:dot, label="Training")
-    return plot(ax; size=(COLUMN_WIDTH, 216))
+    sort!(entries; by=entry -> (entry.test, entry.training), rev=true)
+    rows = plot(; framestyle=:none, legend=false, grid=false, ticks=nothing,
+        showaxis=false, xlims=(0, 1), ylims=(0, 3), margins=1mm)
+    for (i, entry) in enumerate(entries)
+        y = 3 - i
+        plot!(rows, [0.03, 0.13], [y, y]; color=entry.color, linewidth=1.5)
+        scatter!(rows, [0.08], [y]; color=entry.color, marker=entry.marker,
+            markersize=2, markerstrokecolor=entry.color, markerstrokewidth=0.65)
+        annotate!(rows, 0.27, y, text(string(round(entry.test; digits=1), "%"), 7, entry.color, :right))
+        annotate!(rows, 0.30, y, text("/", 7, entry.color, :center))
+        annotate!(rows, 0.43, y, text(string(round(entry.training; digits=1), "%"), 7, entry.color, :right))
+        annotate!(rows, 0.47, y, text(entry.method, 7, entry.color, :left))
+    end
+    heading = "Accuracy (%) vs. " * lowercase(xlabel)
+    subtitle = "Test / training (solid / dashed) · dash = unavailable"
+    return plot(ax, rows; layout=grid(2, 1; heights=[0.76, 0.24]),
+        size=(PAPER_WIDTH, 300), plot_title=heading * "\n" * subtitle,
+        plot_titlefontsize=8, plot_titlefontfamily="Helvetica", plot_titlevspan=0.15)
 end
 
 function compare_heuristics(old_root=OLD_ROOT, new_root=NEW_ROOT, output=COMPARISON_OUTPUT)
@@ -66,7 +88,7 @@ function compare_heuristics(old_root=OLD_ROOT, new_root=NEW_ROOT, output=COMPARI
     @assert length(keys_sorted) == 2245
     rows(root, pop) = begin
         groups = load_problem_runs(root, "strings", pop)
-        [merge(fold, (; properties=count(>(0), fold.agreements)))
+        [merge(fold, (; run, properties=count(>(0), fold.agreements)))
             for (run, problem, index) in keys_sorted for fold in (groups[run, problem][index],)]
     end
     old, new = rows(old_root, OLD_POPULATION), rows(new_root, NEW_POPULATION)

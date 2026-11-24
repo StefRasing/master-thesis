@@ -1,0 +1,69 @@
+"""
+$(TESTABLEREADME)
+"""
+module HerbBenchmarks
+
+using HerbCore
+using HerbSpecification
+using HerbGrammar
+using HerbInterpret
+using HerbConstraints
+using HerbSearch: ProgramIterator
+using DocStringExtensions
+using DataFrames, StatsPlots, Query, JLD2, Dates
+
+include("utils/docstrings.jl")
+
+include("utils/SExpressionParser.jl")
+
+include("utils/benchmarks_io.jl")
+include("utils/problem_fetcher.jl")
+
+include("utils/evaluate_synthesizer.jl")
+include("utils/plot_results.jl")
+
+# Include data types
+include("datatypes/problem_grammar_pair.jl")
+include("datatypes/benchmark.jl")
+
+include("data/ARC_AGI1/ARC_AGI1.jl")
+include("data/ARC_AGI2/ARC_AGI2.jl")
+include("data/DeepCoder_2016/DeepCoder_2016.jl")
+include("data/Pixels_2020/Pixels_2020.jl")
+include("data/Robots_2020/Robots_2020.jl")
+include("data/String_transformations_2020/String_transformations_2020.jl")
+include("data/SyGuS/PBE_BV_Track_2018/PBE_BV_Track_2018.jl")
+include("data/SyGuS/PBE_SLIA_Track_2019/PBE_SLIA_Track_2019.jl")
+
+export
+    # Data types
+    ProblemGrammarPair,
+    Benchmark,
+
+    # utils
+    parse_file,
+    write_problem,
+    parse_to_julia,
+    append_cfgrammar,
+    enumerate_problem_files,
+
+    # evaluator
+    @benchmark, _benchmark,
+    problems_solved_over_time,
+    problems_solved_over_enumerations,
+
+    # grammar_tag generators
+    make_interpreter,
+    get_relevant_tags,
+
+    # Problem fetcher
+    get_all_benchmarks,
+    get_benchmark,
+    get_all_problem_grammar_pairs,
+    get_all_problems,
+    get_all_identifiers,
+    get_problem_grammar_pair,
+    get_problem,
+    get_grammar,
+    get_default_grammar
+end # module HerbBenchmarks

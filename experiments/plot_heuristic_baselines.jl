@@ -25,11 +25,17 @@ function string_training_overlays(crossbeam, field)
     return curves
 end
 
-const FOLDS_PER_RUN = Dict("strings" => 449, "bitvectors" => 755)
+const FOLDS_PER_RUN = Dict("strings" => 449, "bitvectors" => 755, "arc" => 400)
 
 function load_baseline_comparison(root, domain, algorithm; first_attempt=false)
     directories = algorithm == "phalcon" ? [joinpath(root, domain, "pop-100.runs")] :
         [joinpath(root, algorithm, domain, "run-$(run).runs") for run in 1:5]
+    if domain == "arc"
+        data_root = dirname(dirname(DEFAULT_RESULTS))
+        directories = algorithm == "phalcon" ?
+            [joinpath(data_root, "phalcon_arc_full_grammar", "daic-20261123", "results", "arc", "pop-100.runs")] :
+            [joinpath(data_root, "heuristic_arc", "daic-20261120", "results", "$(algorithm)_arc_1.runs")]
+    end
     rows = Dict{Tuple{Int,String,Int},NamedTuple}()
     for directory in directories, path in readdir(joinpath(directory, "results"); join=true)
         endswith(path, ".json") || continue
@@ -56,8 +62,9 @@ function load_baseline_comparison(root, domain, algorithm; first_attempt=false)
             seconds=usable ? Float64(result.execution_time) : missing,
             programs=usable ? Int(result.programs_enumerated) : missing)
     end
-    @assert Set(first.(keys(rows))) == Set(1:5) (domain, algorithm)
-    @assert all(run -> count(key -> first(key) == run, keys(rows)) == FOLDS_PER_RUN[domain], 1:5)
+    @assert Set(first.(keys(rows))) == (domain == "arc" ? Set([1]) : Set(1:5)) (domain, algorithm)
+    @assert domain == "arc" ? length(rows) == 400 :
+        all(run -> count(key -> first(key) == run, keys(rows)) == FOLDS_PER_RUN[domain], 1:5)
     return rows
 end
 
@@ -65,15 +72,22 @@ function plot_baselines(baseline_root=BASELINE_ROOT, phalcon_root=PHALCON_ROOT,
     output=nothing; first_attempt=false)
     output = something(output, joinpath(baseline_root,
         first_attempt ? "comparison_first_attempt" : "comparison"))
-    domains = first_attempt ? (last(DOMAINS),) : DOMAINS
+    domains = first_attempt ? (last(DOMAINS),) : (DOMAINS..., ("arc", "ARC-AGI-1"))
     methods = first_attempt ? (METHODS[1], ("heuristic_naive", "Naive (1st)"), METHODS[3]) : METHODS
     data = Dict()
     for (domain, _) in domains
         reference = nothing
+        arc_rows = domain == "arc" ? Dict(algorithm => load_baseline_comparison(
+            baseline_root, domain, algorithm) for (algorithm, _) in methods) : nothing
+        common = domain == "arc" ? intersect([Set(keys(rows)) for rows in values(arc_rows)]...) : nothing
+        domain == "arc" && println("ARC comparison uses $(length(common))/400 tasks shared by all methods.")
         for (algorithm, label) in methods
             root = algorithm == "phalcon" ? phalcon_root : baseline_root
             rows = load_baseline_comparison(root, domain, algorithm;
                 first_attempt=first_attempt && algorithm == "heuristic_naive")
+            if domain == "arc"
+                filter!(pair -> first(pair) in common, rows)
+            end
             splits = Dict(key => (row.split, row.seed) for (key, row) in rows)
             if isnothing(reference)
                 reference = splits
@@ -95,6 +109,7 @@ function plot_baselines(baseline_root=BASELINE_ROOT, phalcon_root=PHALCON_ROOT,
     mkpath(output)
     labels = Dict(methods)
     series = first.(methods)
+    comparison_parts = Dict()
     for (field, xlabel, filename) in (
         (:seconds, "Execution time per fold (s)", "01_execution_time"),
         (:programs, "Programs enumerated per fold", "02_program_enumerations"),
@@ -105,6 +120,16 @@ function plot_baselines(baseline_root=BASELINE_ROOT, phalcon_root=PHALCON_ROOT,
             series_label=method -> labels[method], legend_title="Method / split",
             arc_placeholder=!first_attempt)
         save_figure(figure, output, filename)
+        if !first_attempt
+            comparison_parts[field] = performance(data, series, field, label; show_bounds=true,
+                domains, training_overlays, series_label=method -> labels[method],
+                arc_placeholder=true, return_parts=true)
+        end
+    end
+    if !first_attempt
+        combined = combined_performance(comparison_parts[:seconds], comparison_parts[:programs];
+            experiment_title="Experiment 1: Comparing Phalcon to baselines", domains)
+        save_figure(combined, output, "03_baseline_comparison")
     end
 end
 

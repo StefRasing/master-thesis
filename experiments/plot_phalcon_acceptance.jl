@@ -3,9 +3,11 @@ include("plot_phalcon_ablation.jl")
 
 const ACCEPTANCE_ROOT = normpath(joinpath(@__DIR__, "..", "data", "phalcon_acceptance", "daic-20261116"))
 const ACCEPTANCE_BASELINE = joinpath(dirname(DEFAULT_RESULTS), "daic-uncapped-20261112-pop100")
+const ACCEPTANCE_TITLES = ("Strings", "Bitvectors", "ARC (one repetition)")
 const THRESHOLDS = (1, 5, 10, 25, 50, 99)
-const ACCEPTANCE_COLORS = (COLORS[1:5]..., "#A05278")
-const ACCEPTANCE_MARKERS = (MARKERS[1:5]..., :hexagon)
+const ACCEPTANCE_STYLES = performance_styles(THRESHOLDS; default_keys=(1,))
+const ACCEPTANCE_COLORS = first.(ACCEPTANCE_STYLES)
+const ACCEPTANCE_MARKERS = last.(ACCEPTANCE_STYLES)
 
 function acceptance_records(directory, threshold; domain="strings")
     records = Dict{Tuple{Int,String,Int},NamedTuple}()
@@ -42,6 +44,31 @@ function repetition_weights(common)
     return Dict(run => 100 / (length(run_counts) * count) for (run, count) in run_counts)
 end
 
+function acceptance_accuracy_rows(records, common)
+    weights = repetition_weights(common)
+    entries = map(collect(enumerate(THRESHOLDS))) do (i, threshold)
+        rows = records[i]
+        test = sum(weights[key[1]] for key in common if rows[key].test; init=0.0)
+        train = sum(weights[key[1]] for key in common if rows[key].train; init=0.0)
+        (; threshold, test, train, color=ACCEPTANCE_COLORS[i], marker=ACCEPTANCE_MARKERS[i])
+    end
+    sort!(entries; by=entry -> (entry.test, entry.train), rev=true)
+    ax = plot(; framestyle=:none, legend=false, grid=false,
+        xlims=(0, 1), ylims=(-0.5, length(entries) - 0.5),
+        ticks=nothing, showaxis=false, margins=0mm)
+    for (i, entry) in enumerate(entries)
+        y = length(entries) - i
+        plot!(ax, [0.02, 0.14], [y, y]; color=entry.color, linewidth=1)
+        scatter!(ax, [0.08], [y]; color=entry.color, marker=entry.marker,
+            markersize=1.8, markerstrokewidth=0.4)
+        annotate!(ax, 0.38, y, text(string(round(entry.test; digits=1), "%"), 5, entry.color, :right))
+        annotate!(ax, 0.42, y, text("/", 5, entry.color, :center))
+        annotate!(ax, 0.65, y, text(string(round(entry.train; digits=1), "%"), 5, entry.color, :right))
+        annotate!(ax, 0.70, y, text("AT $(entry.threshold)", 5, entry.color, :left))
+    end
+    return ax
+end
+
 function acceptance_performance(datasets, field, xlabel)
     all_costs = [getproperty(rows[key], field) for (records, common) in datasets
         for rows in records for key in common]
@@ -49,36 +76,60 @@ function acceptance_performance(datasets, field, xlabel)
     lower = offset == 1 ? 1.0 : minimum(all_costs) / 1.15
     upper = (maximum(all_costs) + offset) * 1.08
     @assert lower > 0
+    first_decade, last_decade = ceil(Int, log10(lower)), floor(Int, log10(upper))
+    decades = first_decade:3:last_decade
+    ticks = (10.0 .^ decades, ["1e$exponent" for exponent in decades])
     panels = map(collect(enumerate(datasets))) do (domain_index, (records, common))
         weights = repetition_weights(common)
-        title = domain_index == 1 ? "Strings" : "Bitvectors"
-        ax = panel(title; xlabel, ylabel=domain_index == 1 ? "Folds solved" : "",
-            xscale=:log10, xlims=(lower, upper), ylims=(0, 103), yticks=0:20:100,
-            yformatter=y -> "$(round(Int, y))%", legend=domain_index == 1 ? :bottomright : false,
-            legend_title="Threshold / split", legend_column=2, legendfontsize=5, legendtitlefontsize=5,
-            left_margin=5mm, bottom_margin=4mm)
+        title = domain_index == 3 ? "ARC (1 run)" : ACCEPTANCE_TITLES[domain_index]
+        ax = panel(title; ylabel=domain_index == 1 ? "Solved (%)" : "",
+            xscale=:log10, xlims=(lower, upper), xticks=ticks, ylims=(-3, 103), yticks=[0, 50, 100],
+            legend=false, titlefontsize=7, tickfontsize=5, guidefontsize=6,
+            left_margin=-1mm, right_margin=0mm, top_margin=-1mm, bottom_margin=1mm)
         if offset == 1
-            ticks = filter(<=(maximum(all_costs)), [0, 1, 3, 10, 30, 100, 300, 1000, 3000])
-            plot!(ax; xticks=(ticks .+ 1, string.(ticks)))
+            property_ticks = filter(<=(maximum(all_costs)), [0, 10, 100, 1000])
+            plot!(ax; xticks=(property_ticks .+ 1, string.(property_ticks)))
         end
         for (i, threshold) in enumerate(THRESHOLDS)
             rows = records[i]
             for (split, style) in ((:test, :solid), (:train, :dash))
                 events = sort!([(getproperty(rows[key], field) + offset, weights[key[1]])
                     for key in common if getproperty(rows[key], split)])
-                x = [lower; first.(events); upper]
-                y = [0; cumsum(last.(events)); sum(last, events; init=0.0)]
-                plot_steps!(ax, x, y, ACCEPTANCE_COLORS[i], ACCEPTANCE_MARKERS[i], i, style;
-                    label=split === :test ? string(threshold) : false)
+                final_accuracy = sum(last, events; init=0.0)
+                x = [lower; first.(events); nextfloat(upper * 1.01)]
+                y = [0; cumsum(last.(events)); final_accuracy]
+                plot_steps!(ax, x, y, ACCEPTANCE_COLORS[i], ACCEPTANCE_MARKERS[i], i, style)
             end
-        end
-        if domain_index == 1
-            plot!(ax, [NaN], [NaN]; color=:black, label="Test")
-            plot!(ax, [NaN], [NaN]; color=:black, linestyle=:dash, label="Training")
         end
         ax
     end
-    return plot(panels...; layout=(1, 2), size=(PAPER_WIDTH, 260))
+    rows = [acceptance_accuracy_rows(records, common) for (records, common) in datasets]
+    heading = field === :seconds ? "Solved (%) vs. execution time (s)" :
+        field === :programs ? "Solved (%) vs. programs enumerated" : "Solved (%) vs. properties used"
+    subtitle = "Test (solid) / training (dashed) · — = unavailable"
+    return plot(panels..., rows...; layout=grid(2, length(datasets); heights=[0.70, 0.30]),
+        size=(PAPER_WIDTH, 285), plot_title=string(heading, "\n", subtitle),
+        plot_titlevspan=0.14, plot_titlefontsize=7, plot_titlefontfamily="Helvetica")
+end
+
+# Adapt the acceptance records to the shared figure representation.
+# :default gives threshold 1 the canonical Phalcon identity.
+function acceptance_performance_data(datasets, domains)
+    data = Dict()
+    series = [threshold == 1 ? :default : threshold for threshold in THRESHOLDS]
+    for ((domain, _), (records, common)) in zip(domains, datasets)
+        for (series_key, rows) in zip(series, records)
+            groups = Dict{Tuple{Int,String},Dict{Int,NamedTuple}}()
+            for (run, problem, fold) in common
+                row = rows[run, problem, fold]
+                folds = get!(groups, (run, problem), Dict{Int,NamedTuple}())
+                folds[fold] = (; seconds=row.seconds, programs=row.programs,
+                    solved=row.test, training_solved=row.train)
+            end
+            data[domain, series_key] = groups
+        end
+    end
+    return data, series
 end
 
 function property_count_plots(records, common; title="Strings")
@@ -134,11 +185,13 @@ function property_count_plots(records, common; title="Strings")
     return histogram, plot(panels...; layout=(1, 2), size=(PAPER_WIDTH, 235))
 end
 
-function acceptance_iteration_timing(records, common)
+function acceptance_iteration_timing(datasets)
     phases = ((:search, "Program search"), (:invention, "Property invention"))
     ranges = (1:1, 2:2, 3:5, 6:10, 11:20, 21:30, 31:40, 41:50)
     labels = ["1", "2", "3–5", "6–10", "11–20", "21–30", "31–40", "41–50"]
-    panels = map(phases) do (phase, title)
+    panels = Plots.Plot[]
+    for (domain_index, (records, common)) in enumerate(datasets), (phase, phase_title) in phases
+        title = "$(ACCEPTANCE_TITLES[domain_index]) · $phase_title"
         ax = panel(title; xlabel="Phalcon iteration range", ylabel="Mean time (s)",
             xticks=(eachindex(ranges), labels), xrotation=35,
             legend=phase === :search ? :topleft : false, legend_title="Threshold",
@@ -157,14 +210,15 @@ function acceptance_iteration_timing(records, common)
             plot!(ax, eachindex(ranges), collect(means); color=ACCEPTANCE_COLORS[i], marker=ACCEPTANCE_MARKERS[i],
                 markersize=2, linewidth=1.2, label=string(threshold))
         end
-        ax
+        push!(panels, ax)
     end
-    return plot(panels...; layout=(1, 2), link=:x, size=(PAPER_WIDTH, 235))
+    return plot(panels...; layout=(length(datasets), 2), link=:x, size=(PAPER_WIDTH, 235 * length(datasets)))
 end
 
-function property_agreement_counts(records, common)
+function property_agreement_counts(datasets)
     maxima = Int[]
-    panels = map(collect(enumerate(THRESHOLDS))) do (i, threshold)
+    panels = Plots.Plot[]
+    for (i, threshold) in enumerate(THRESHOLDS), (domain_index, (records, common)) in enumerate(datasets)
         counts = zeros(Int, 101)
         above_range = 0
         for key in common, agreement in records[i][key].agreements
@@ -180,20 +234,20 @@ function property_agreement_counts(records, common)
         observed = findall(>(0), counts)
         push!(maxima, maximum(counts))
         count_ticks = [1, 10, 100, 1000, 10000]
-        ax = panel("Threshold $threshold"; xlims=(-2, 102), xticks=0:20:100,
+        ax = panel("$(ACCEPTANCE_TITLES[domain_index]) · $threshold"; xlims=(-2, 102), xticks=0:20:100,
             yscale=:log10,
             yticks=(count_ticks, ["1", "10", "100", "1k", "10k"]),
-            xlabel=i > 4 ? "Agreement" : "", ylabel=isodd(i) ? "Property count" : "",
+            xlabel=i == length(THRESHOLDS) ? "Agreement" : "", ylabel=domain_index == 1 ? "Property count" : "",
             legend=false, left_margin=5mm, bottom_margin=4mm)
         scatter!(ax, observed .- 1, counts[observed]; color=ACCEPTANCE_COLORS[i],
             markersize=1.5, markerstrokewidth=0)
-        ax
+        push!(panels, ax)
     end
-    return plot(panels...; layout=(3, 2), ylims=(0.8, max(12_000, 1.25 * maximum(maxima))),
-        size=(PAPER_WIDTH, 515))
+    return plot(panels...; layout=(length(THRESHOLDS), length(datasets)), ylims=(0.8, max(12_000, 1.25 * maximum(maxima))),
+        size=(756, 1050))
 end
 
-function load_acceptance_domain(results_root, baseline, domain, folds_per_run)
+function load_acceptance_domain(results_root, baseline, domain, folds_per_run; runs=1:5)
     records = map(THRESHOLDS) do threshold
         directory = threshold == 1 ? joinpath(baseline, domain, "pop-100.runs", "results") :
             joinpath(results_root, domain, "threshold-$threshold.runs", "results")
@@ -202,9 +256,9 @@ function load_acceptance_domain(results_root, baseline, domain, folds_per_run)
     base = first(records)
     common = sort!(collect(intersect((Set(keys(rows)) for rows in records)...)))
     isempty(common) && error("No matched fold-runs across thresholds")
-    @assert length(base) == 5 * folds_per_run "Unexpected fold-run count"
+    @assert length(base) == length(runs) * folds_per_run "Unexpected fold-run count"
     @assert all(Set(keys(rows)) == Set(keys(base)) for rows in records) "Incomplete threshold results"
-    @assert all(count(key -> key[1] == run, common) == folds_per_run for run in 1:5)
+    @assert all(count(key -> key[1] == run, common) == folds_per_run for run in runs)
 
     for rows in records, (key, row) in rows
         @assert (base[key].seed, base[key].split) == (row.seed, row.split) key
@@ -214,36 +268,55 @@ end
 
 function plot_acceptance(root=ACCEPTANCE_ROOT, baseline=ACCEPTANCE_BASELINE)
     results_root = isdir(joinpath(root, "results", "strings")) ? joinpath(root, "results") : root
+    arc_root = joinpath(dirname(root), "daic-arc-20261120", "results")
+    arc_baseline = joinpath(dirname(DEFAULT_RESULTS), "daic-arc-rep1-20261118", "results")
+    arc_dataset = load_acceptance_domain(arc_root, arc_baseline, "arc", 400; runs=1:1)
     datasets = (
         load_acceptance_domain(results_root, baseline, "strings", 449),
         load_acceptance_domain(results_root, baseline, "bitvectors", 755),
+        arc_dataset,
     )
     records, common = first(datasets)
     base = first(records)
     output = joinpath(root, "plots")
     mkpath(output)
     open(joinpath(output, "coverage.tsv"), "w") do io
-        println(io, "threshold\tsaved\texpected\tmatched\tmatched_test_solved\tmatched_train_solved")
-        for (threshold, rows) in zip(THRESHOLDS, records)
-            values = (threshold, length(rows), length(base), length(common),
-                count(key -> rows[key].test, common), count(key -> rows[key].train, common))
-            println(io, join(values, '\t'))
+        println(io, "domain\tthreshold\tsaved\texpected\tmatched\tmatched_test_solved\tmatched_train_solved")
+        for (domain, (domain_records, domain_common)) in zip(ACCEPTANCE_TITLES, datasets)
+            for (threshold, rows) in zip(THRESHOLDS, domain_records)
+                values = (domain, threshold, length(rows), length(first(domain_records)), length(domain_common),
+                    count(key -> rows[key].test, domain_common), count(key -> rows[key].train, domain_common))
+                println(io, join(values, '\t'))
+            end
         end
     end
-    save_figure(acceptance_performance(datasets, :seconds, "Execution time per fold (s)"),
-        output, "01_execution_time")
-    save_figure(acceptance_performance(datasets, :programs, "Programs enumerated per fold"),
-        output, "02_program_enumerations")
-    histograms = map(zip(datasets, ("Strings", "Bitvectors"))) do ((domain_records, domain_common), title)
+    domains = (("strings", "Strings"), ("bitvectors", "Bit-vectors"), ("arc", "ARC-AGI-1"))
+    data, series = acceptance_performance_data(datasets, domains)
+    label(key) = key === :default ? "AT 1" : "AT $key"
+    time = performance(data, series, :seconds, "Execution time (s)";
+        domains, series_label=label, return_parts=true)
+    enums = performance(data, series, :programs, "Programs enumerated";
+        domains, series_label=label, return_parts=true)
+    for accuracy_panel in enums.accuracies
+        plot!(accuracy_panel; ylims=(-0.5, 6))
+    end
+    figure = combined_performance(time, enums;
+        experiment_title="Experiment: Phalcon acceptance thresholds", domains)
+    save_figure(figure, output, "combined_accuracy_comparison")
+    save_figure(performance(data, series, :seconds, "Execution time (s)";
+        domains, series_label=label), output, "01_execution_time")
+    save_figure(performance(data, series, :programs, "Programs enumerated";
+        domains, series_label=label), output, "02_program_enumerations")
+    histograms = map(zip(datasets, ACCEPTANCE_TITLES)) do ((domain_records, domain_common), title)
         histogram, _ = property_count_plots(domain_records, domain_common; title)
         histogram
     end
-    histogram_figure = plot(histograms...; layout=(2, 1), link=:x, size=(PAPER_WIDTH, 470))
+    histogram_figure = plot(histograms...; layout=(3, 1), link=:x, size=(PAPER_WIDTH, 705))
     save_figure(histogram_figure, output, "03_properties_histogram")
     save_figure(acceptance_performance(datasets, :properties, "Properties used per fold"),
         output, "04_properties_vs_accuracy")
-    save_figure(acceptance_iteration_timing(records, common), output, "05_iteration_timing")
-    save_figure(property_agreement_counts(records, common), output, "06_property_agreement")
+    save_figure(acceptance_iteration_timing(datasets), output, "05_iteration_timing")
+    save_figure(property_agreement_counts(datasets), output, "06_property_agreement")
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__

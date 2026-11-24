@@ -1,0 +1,35 @@
+Starting strings / problem_38664547 / 5 properties / 5 folds
+
+problem_38664547 (fold 1/5)
+  Training: solved  |  Test: solved
+  Time: 1.68 s  |  Program candidates: 1970  |  Property candidates: 0
+  Solution: replace_cvc(if prefixof_cvc(_arg_1, "that")
+        concat_cvc("that", "that")
+    else
+        _arg_1
+    end, "that", "")
+
+problem_38664547 (fold 2/5)
+  Training: solved  |  Test: solved
+  Time: 0.091 s  |  Program candidates: 422  |  Property candidates: 0
+  Solution: replace_cvc(_arg_1, replace_cvc(replace_cvc("that", _arg_1, ""), "that", replace_cvc("that", _arg_1, "")), "")
+
+problem_38664547 (fold 3/5)
+  Training: solved  |  Test: solved
+  Time: 0.199 s  |  Program candidates: 1566  |  Property candidates: 0
+  Solution: replace_cvc("that", replace_cvc("that", _arg_1, " "), replace_cvc(_arg_1, "that", ""))
+
+problem_38664547 (fold 4/5)
+  Training: solved  |  Test: unsolved
+  Time: 0.106 s  |  Program candidates: 352  |  Property candidates: 0
+  Solution: replace_cvc(_arg_1, "that", "")
+
+problem_38664547 (fold 5/5)
+  Training: solved  |  Test: solved
+  Time: 0.28 s  |  Program candidates: 2506  |  Property candidates: 0
+  Solution: if prefixof_cvc("that", replace_cvc("that", _arg_1, " "))
+    replace_cvc(_arg_1, "that", "")
+else
+    "that"
+end
+Finished strings / problem_38664547 / 5 properties
