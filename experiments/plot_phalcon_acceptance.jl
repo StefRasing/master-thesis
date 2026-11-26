@@ -249,8 +249,13 @@ end
 
 function load_acceptance_domain(results_root, baseline, domain, folds_per_run; runs=1:5)
     records = map(THRESHOLDS) do threshold
-        directory = threshold == 1 ? joinpath(baseline, domain, "pop-100.runs", "results") :
+        directory = if threshold == 1
+            joinpath(baseline, domain, "pop-100.runs", "results")
+        elseif domain == "arc"
+            joinpath(results_root, "setting-$threshold.runs", "results")
+        else
             joinpath(results_root, domain, "threshold-$threshold.runs", "results")
+        end
         acceptance_records(directory, threshold; domain)
     end
     base = first(records)
@@ -268,8 +273,8 @@ end
 
 function plot_acceptance(root=ACCEPTANCE_ROOT, baseline=ACCEPTANCE_BASELINE)
     results_root = isdir(joinpath(root, "results", "strings")) ? joinpath(root, "results") : root
-    arc_root = joinpath(dirname(root), "daic-arc-20261120", "results")
-    arc_baseline = joinpath(dirname(DEFAULT_RESULTS), "daic-arc-rep1-20261118", "results")
+    arc_root = joinpath(dirname(dirname(root)), "arc_sequence", "daic-20261124", "results", "acceptance")
+    arc_baseline = joinpath(dirname(dirname(root)), "phalcon_arc_full_grammar", "daic-20261123", "results")
     arc_dataset = load_acceptance_domain(arc_root, arc_baseline, "arc", 400; runs=1:1)
     datasets = (
         load_acceptance_domain(results_root, baseline, "strings", 449),
@@ -303,8 +308,9 @@ function plot_acceptance(root=ACCEPTANCE_ROOT, baseline=ACCEPTANCE_BASELINE)
     figure = combined_performance(time, enums;
         experiment_title="Experiment: Phalcon acceptance thresholds", domains)
     save_figure(figure, output, "combined_accuracy_comparison")
-    save_figure(performance(data, series, :seconds, "Execution time (s)";
-        domains, series_label=label), output, "01_execution_time")
+    time_figure = performance(data, series, :seconds, "Execution time (s)";
+        domains, series_label=label)
+    save_figure(time_figure, output, "01_execution_time")
     save_figure(performance(data, series, :programs, "Programs enumerated";
         domains, series_label=label), output, "02_program_enumerations")
     histograms = map(zip(datasets, ACCEPTANCE_TITLES)) do ((domain_records, domain_common), title)

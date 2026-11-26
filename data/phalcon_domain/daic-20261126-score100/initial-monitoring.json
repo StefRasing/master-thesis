@@ -1,0 +1,276 @@
+{
+  "checked_at": "2026-11-26T15:32:01.694953+00:00",
+  "jobs": {
+    "strings-rank": {
+      "job_id": "13071979",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--account=ewi-st-algor",
+        "--partition=general",
+        "--qos=short",
+        "--nodes=1",
+        "--ntasks=1",
+        "--cpus-per-task=1",
+        "--mem=16G",
+        "--time=01:00:00",
+        "--array=1-5",
+        "--job-name=domain100-strings-rank",
+        "--chdir=/home/nfs/smrasing/phalcon-domain-score100-20261126",
+        "--output=/home/nfs/smrasing/phalcon-domain-score100-20261126/logs/%A_%a.out",
+        "--error=/home/nfs/smrasing/phalcon-domain-score100-20261126/logs/%A_%a.err",
+        "/home/nfs/smrasing/phalcon-domain-score100-20261126/worker.sh",
+        "/home/nfs/smrasing/phalcon-domain-score100-20261126",
+        "rank",
+        "strings"
+      ],
+      "dependency": null
+    },
+    "strings-search": {
+      "job_id": "13071980",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--account=ewi-st-algor",
+        "--partition=general",
+        "--qos=short",
+        "--nodes=1",
+        "--ntasks=1",
+        "--cpus-per-task=1",
+        "--mem=16G",
+        "--time=04:00:00",
+        "--array=1-268%16",
+        "--job-name=domain100-strings-search",
+        "--chdir=/home/nfs/smrasing/phalcon-domain-score100-20261126",
+        "--output=/home/nfs/smrasing/phalcon-domain-score100-20261126/logs/%A_%a.out",
+        "--error=/home/nfs/smrasing/phalcon-domain-score100-20261126/logs/%A_%a.err",
+        "--dependency=afterok:13071979",
+        "/home/nfs/smrasing/phalcon-domain-score100-20261126/worker.sh",
+        "/home/nfs/smrasing/phalcon-domain-score100-20261126",
+        "search",
+        "strings"
+      ],
+      "dependency": "13071979"
+    },
+    "bitvectors-rank": {
+      "job_id": "13071981",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--account=ewi-st-algor",
+        "--partition=general",
+        "--qos=short",
+        "--nodes=1",
+        "--ntasks=1",
+        "--cpus-per-task=1",
+        "--mem=16G",
+        "--time=01:00:00",
+        "--array=1-5",
+        "--job-name=domain100-bitvectors-rank",
+        "--chdir=/home/nfs/smrasing/phalcon-domain-score100-20261126",
+        "--output=/home/nfs/smrasing/phalcon-domain-score100-20261126/logs/%A_%a.out",
+        "--error=/home/nfs/smrasing/phalcon-domain-score100-20261126/logs/%A_%a.err",
+        "/home/nfs/smrasing/phalcon-domain-score100-20261126/worker.sh",
+        "/home/nfs/smrasing/phalcon-domain-score100-20261126",
+        "rank",
+        "bitvectors"
+      ],
+      "dependency": null
+    },
+    "bitvectors-search": {
+      "job_id": "13071982",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--account=ewi-st-algor",
+        "--partition=general",
+        "--qos=short",
+        "--nodes=1",
+        "--ntasks=1",
+        "--cpus-per-task=1",
+        "--mem=16G",
+        "--time=04:00:00",
+        "--array=1-604%16",
+        "--job-name=domain100-bitvectors-search",
+        "--chdir=/home/nfs/smrasing/phalcon-domain-score100-20261126",
+        "--output=/home/nfs/smrasing/phalcon-domain-score100-20261126/logs/%A_%a.out",
+        "--error=/home/nfs/smrasing/phalcon-domain-score100-20261126/logs/%A_%a.err",
+        "--dependency=afterok:13071981",
+        "/home/nfs/smrasing/phalcon-domain-score100-20261126/worker.sh",
+        "/home/nfs/smrasing/phalcon-domain-score100-20261126",
+        "search",
+        "bitvectors"
+      ],
+      "dependency": "13071981"
+    },
+    "arc-rank": {
+      "job_id": "13071983",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--account=ewi-st-algor",
+        "--partition=general",
+        "--qos=medium",
+        "--nodes=1",
+        "--ntasks=1",
+        "--cpus-per-task=1",
+        "--mem=128G",
+        "--time=06:00:00",
+        "--array=1",
+        "--job-name=domain100-arc-rank",
+        "--chdir=/home/nfs/smrasing/phalcon-domain-score100-20261126",
+        "--output=/home/nfs/smrasing/phalcon-domain-score100-20261126/logs/%A_%a.out",
+        "--error=/home/nfs/smrasing/phalcon-domain-score100-20261126/logs/%A_%a.err",
+        "/home/nfs/smrasing/phalcon-domain-score100-20261126/worker.sh",
+        "/home/nfs/smrasing/phalcon-domain-score100-20261126",
+        "rank",
+        "arc"
+      ],
+      "dependency": null
+    },
+    "arc-search": {
+      "job_id": "13071992",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--account=ewi-st-algor",
+        "--partition=general",
+        "--qos=medium",
+        "--nodes=1",
+        "--ntasks=1",
+        "--cpus-per-task=1",
+        "--mem=64G",
+        "--time=06:00:00",
+        "--array=1-200%8",
+        "--job-name=domain100-arc-search",
+        "--chdir=/home/nfs/smrasing/phalcon-domain-score100-20261126",
+        "--output=/home/nfs/smrasing/phalcon-domain-score100-20261126/logs/%A_%a.out",
+        "--error=/home/nfs/smrasing/phalcon-domain-score100-20261126/logs/%A_%a.err",
+        "--dependency=afterok:13071983",
+        "/home/nfs/smrasing/phalcon-domain-score100-20261126/worker.sh",
+        "/home/nfs/smrasing/phalcon-domain-score100-20261126",
+        "search",
+        "arc"
+      ],
+      "dependency": "13071983"
+    }
+  },
+  "queue": {
+    "13071980|PENDING|(JobArrayTaskLimit)": 225,
+    "13071982|PENDING|(JobArrayTaskLimit)": 568,
+    "13071992|PENDING|(Dependency)": 200,
+    "13071980|RUNNING|gpu02": 9,
+    "13071980|RUNNING|gpu03": 6,
+    "13071982|RUNNING|gpu02": 10,
+    "13071982|RUNNING|gpu03": 6,
+    "13071983|RUNNING|gpu03": 1
+  },
+  "accounting": {
+    "COMPLETED|0:0": 57,
+    "RUNNING|0:0": 27,
+    "PENDING|0:0": 3
+  },
+  "rankings": {
+    "bitvectors_fold_1.json": {
+      "properties": 254,
+      "seconds": 18.432477951049805,
+      "sha256": "ddd38ddac8ad7c31d7456f1f11a0fe8da9388ebf243d2fdafc7c10c9468b34b6"
+    },
+    "bitvectors_fold_2.json": {
+      "properties": 260,
+      "seconds": 18.797250032424927,
+      "sha256": "429196b69a0d673f836bf5560cc591a574a05e74023ff7cdf64a6a8028346e23"
+    },
+    "bitvectors_fold_3.json": {
+      "properties": 256,
+      "seconds": 18.429338932037354,
+      "sha256": "e0574714fae15513075a69505b35db8f939f464425218a50a1d54d29135e7e26"
+    },
+    "bitvectors_fold_4.json": {
+      "properties": 268,
+      "seconds": 18.458049058914185,
+      "sha256": "27eaa3685eda039a36f0925b104f1f9cac094b8008ce62f00976bd6a0cd235ce"
+    },
+    "bitvectors_fold_5.json": {
+      "properties": 247,
+      "seconds": 18.43257999420166,
+      "sha256": "444d5deb7f374dcd8414460478f7226658a8a0376ef8f21386f2b815099653f7"
+    },
+    "strings_fold_1.json": {
+      "properties": 476,
+      "seconds": 53.184637784957886,
+      "sha256": "7ef9c21d849a63e716ea9dc132b2b25708b3428aecc35cc1307d0af4849695cc"
+    },
+    "strings_fold_2.json": {
+      "properties": 504,
+      "seconds": 53.73844909667969,
+      "sha256": "ee083e208462d785a373c3f0d2f801049f9704983f917268de830e6bbc1ad86e"
+    },
+    "strings_fold_3.json": {
+      "properties": 482,
+      "seconds": 53.024765968322754,
+      "sha256": "1d94b62068ed028750d0aadf1a6a6c539ff26cbf659cd4cd75babdcd08b3e313"
+    },
+    "strings_fold_4.json": {
+      "properties": 487,
+      "seconds": 53.93881297111511,
+      "sha256": "bd23791dcd5e0417ff243a87db98d6fd4056b8a3838170d1719652165393c5e9"
+    },
+    "strings_fold_5.json": {
+      "properties": 479,
+      "seconds": 55.91833996772766,
+      "sha256": "7b40eb6924e5a59e4e0c5246bf8b420a3745420401c13dca00300fe3f9e8277e"
+    }
+  },
+  "results": {
+    "strings-5": {
+      "records": 28,
+      "problems": 8
+    },
+    "strings-10": {
+      "records": 28,
+      "problems": 8
+    },
+    "strings-20": {
+      "records": 27,
+      "problems": 8
+    },
+    "strings-40": {
+      "records": 24,
+      "problems": 7
+    },
+    "bitvectors-5": {
+      "records": 35,
+      "problems": 7
+    },
+    "bitvectors-10": {
+      "records": 32,
+      "problems": 7
+    },
+    "bitvectors-20": {
+      "records": 28,
+      "problems": 7
+    },
+    "bitvectors-40": {
+      "records": 14,
+      "problems": 4
+    },
+    "arc-5": {
+      "records": 0,
+      "problems": 0
+    },
+    "arc-10": {
+      "records": 0,
+      "problems": 0
+    },
+    "arc-20": {
+      "records": 0,
+      "problems": 0
+    },
+    "arc-40": {
+      "records": 0,
+      "problems": 0
+    }
+  },
+  "errors": {}
+}

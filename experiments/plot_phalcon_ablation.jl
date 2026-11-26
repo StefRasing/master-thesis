@@ -108,14 +108,14 @@ function short_dashed_steps!(ax, x, y, color)
             abs(phase - 0.020) < 1e-12 && (phase = 0.020)
         end
     end
-    plot!(ax, xs, ys; color, linewidth=1.5, label=false)
+    plot!(ax, xs, ys; color, linewidth=1.2, label=false)
 end
 
 function plot_steps!(ax, x, y, color, marker, series_index, linestyle; label=false)
     if linestyle === :dash
         short_dashed_steps!(ax, x, y, color)
     else
-        plot!(ax, x, y; seriestype=:steppost, color, linestyle, linewidth=1.5, label=false)
+        plot!(ax, x, y; seriestype=:steppost, color, linestyle, linewidth=1.2, label=false)
     end
     lower, upper = log10(first(x)), log10(last(x))
     budgets = 10 .^ (lower .+ (upper - lower) .* ((1:6) .+ (series_index - 3.5) / 8) ./ 7)
@@ -174,7 +174,8 @@ function performance(data, series, field, x_label; show_bounds=false,
         lower = min(lower, first(overlay.budgets))
         upper = max(upper, last(overlay.budgets))
     end
-    limits = (lower / 1.3, field === :seconds ? max(10_000.0, upper * 1.12) : max(10_000_000.0, upper * 1.12))
+    limits = field === :programs ? (100.0, 10_000_000.0) :
+        field === :seconds ? (0.001, 10_000.0) : (lower / 1.3, upper * 1.12)
     first_decade, last_decade = ceil(Int, log10(limits[1])), floor(Int, log10(limits[2]))
     decades = first_decade:(compact_layout ? 3 : last_decade - first_decade >= 6 ? 2 : 1):last_decade
     ticks = (10.0 .^ decades, ["1e$exponent" for exponent in decades])
@@ -182,13 +183,13 @@ function performance(data, series, field, x_label; show_bounds=false,
         ticks = ([0.001, 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0],
             ["0.001s", "0.01s", "0.1s", "1s", "10s", "100s", "1000s"])
     elseif field === :programs
-        ticks = (10.0 .^ (0:7), ["1", "10", "100", "1k", "10k", "100k", "1M", "10M"])
+        ticks = (10.0 .^ (2:7), ["100", "1k", "10k", "100k", "1M", "10M"])
     end
     solve_formatter = y -> "$(round(Int, y))%"
     legend_position = length(domains) == 1 ? :outerbottom : :topleft
     legend_domain = compact_layout ? nothing : last(domains)[1]
     curve_end = compact_layout ? nextfloat(limits[2] * 1.01) : limits[2]
-    solve_limits = compact_layout ? (-3, 103) : (0, 103)
+    solve_limits = (0, 100)
     compact = compact_layout ? (; titlefontsize=7, tickfontsize=5, guidefontsize=6,
         left_margin=-1mm, right_margin=0mm, top_margin=-1mm, bottom_margin=-1mm) : (;)
     endpoints = Dict(domain => Tuple{Float64,String,Symbol,Symbol,String}[] for (domain, _) in domains)
@@ -232,7 +233,8 @@ function performance(data, series, field, x_label; show_bounds=false,
                 if compact_layout
                     push!(endpoints[domain], (final_accuracy, color, marker, linestyle, series_label(key)))
                 end
-                plot_steps!(ax, [limits[1]; costs; curve_end],
+                curve_start = isempty(costs) ? limits[1] : min(limits[1], first(costs))
+                plot_steps!(ax, [curve_start; costs; curve_end],
                     [0; accuracy; final_accuracy], color, marker, i, linestyle;
                     label=criterion === :solved ? series_label(key) : false)
             end
@@ -247,10 +249,10 @@ function performance(data, series, field, x_label; show_bounds=false,
                 label = domain == legend_domain ? overlay.label : false
                 if overlay.estimated
                     plot!(ax, overlay.budgets, overlay.percentages; color, marker, linestyle=:dash,
-                        linewidth=1.8, markersize=2.3, markerstrokewidth=0.7,
+                        linewidth=1.4, markersize=2.3, markerstrokewidth=0.7,
                         markerstrokecolor=:white, label)
                 else
-                    plot_steps!(ax, [limits[1]; overlay.budgets; curve_end],
+                    plot_steps!(ax, [min(limits[1], first(overlay.budgets)); overlay.budgets; curve_end],
                         [0; overlay.percentages; last(overlay.percentages)],
                         color, marker, index, :dash; label)
                 end
@@ -339,12 +341,9 @@ function combined_performance(time, enums; experiment_title, domains=DOMAINS,
     figure_size=(600, 485))
     header = plot(; framestyle=:none, legend=false, ticks=nothing, showaxis=false,
         xlims=(0, 1), ylims=(0, 1), margins=0mm)
-    annotate!(header, 0.5, 0.72, Plots.text(
-        "Test and training accuracies vs execution time and program enumerations",
-        7, :black, :center; family="Helvetica"))
-    annotate!(header, 0.5, 0.28, Plots.text(
+    annotate!(header, 0.5, 0.5, Plots.text(
         "Final accuracies below graph: test / training",
-        6, :black, :center; family="Helvetica"))
+        7, :black, :center; family="Helvetica"))
     time_panels, enum_panels, accuracy_panels = Plots.Plot[], Plots.Plot[], Plots.Plot[]
     for (domain, title) in display_domains
         index = findfirst(item -> first(item) == domain, domains)
@@ -353,7 +352,7 @@ function combined_performance(time, enums; experiment_title, domains=DOMAINS,
                 reference = first(parts.panels).subplots[1]
                 placeholder = panel(field === :seconds ? title : ""; xscale=:log10,
                     xlims=Plots.xlims(first(parts.panels)), xticks=reference[:xaxis][:ticks],
-                    ylims=(-3, 103), yticks=0:25:100, yformatter=y -> "$(round(Int, y))%",
+                    ylims=(0, 100), yticks=0:25:100, yformatter=y -> "$(round(Int, y))%",
                     xlabel=field === :seconds ? "Execution time (s)" : "Programs enumerated",
                     xrotation=field === :seconds ? 45 : 0,
                     titlefontsize=7, tickfontsize=5, guidefontsize=6, legend=false,
@@ -369,13 +368,14 @@ function combined_performance(time, enums; experiment_title, domains=DOMAINS,
             push!(accuracy_panels, enums.accuracies[index])
         end
     end
-    layout = grid(4, 1; heights=[0.10, 0.37, 0.37, 0.16])
+    layout = grid(4, 1; heights=[0.045, 0.3975, 0.3975, 0.16])
     for row in 2:4
         layout[row, 1] = grid(1, length(display_domains))
     end
     return plot(header, time_panels..., enum_panels..., accuracy_panels...;
-        layout, size=figure_size, dpi=440, plot_title=experiment_title,
-        plot_titlevspan=0.035, plot_titlefontsize=9, plot_titlefontfamily="Helvetica")
+        layout, size=figure_size, dpi=440,
+        plot_title="Test and training accuracies vs execution time and program enumerations",
+        plot_titlevspan=0.025, plot_titlefontsize=9, plot_titlefontfamily="Helvetica")
 end
 
 function property_enumerations(data, populations; solved::Union{Bool,Nothing}=nothing, domains=DOMAINS)

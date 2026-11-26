@@ -183,7 +183,8 @@ function _sample_domain_programs(task, benchmark, rule_cost_func, population_siz
     return outputs
 end
 
-function _friedman_domain_order(tasks, contexts, sample_sizes, programs, interpret, cache_bytes, deadline)
+function _friedman_domain_order(tasks, contexts, sample_sizes, programs, interpret, cache_bytes, deadline;
+        zero_agreement_score::Int=100)
     patterns = [falses(sum(sample_sizes)) for _ in programs]
     scores = Matrix{Int}(undef, length(programs), length(tasks))
     offset = 0
@@ -209,9 +210,9 @@ function _friedman_domain_order(tasks, contexts, sample_sizes, programs, interpr
     rank_sums = zeros(Int, length(programs))
     for column in eachcol(scores)
         _check_deadline(deadline)
-        counts = zeros(Int, maximum(sample_sizes) + 21)
+        counts = zeros(Int, max(maximum(sample_sizes), zero_agreement_score) + 1)
         for j in representatives
-            score = iszero(column[j]) ? 20 : column[j]
+            score = iszero(column[j]) ? zero_agreement_score : column[j]
             counts[score + 1] += 1
         end
         preceding = 0
@@ -221,7 +222,7 @@ function _friedman_domain_order(tasks, contexts, sample_sizes, programs, interpr
             return rank
         end
         for j in representatives
-            score = iszero(column[j]) ? 20 : column[j]
+            score = iszero(column[j]) ? zero_agreement_score : column[j]
             rank_sums[j] += doubled_midrank[score + 1]
         end
     end
@@ -240,7 +241,7 @@ total agreement. A program agrees only if every example matches. Discard a
 property if more than half of the tasks have zero agreement. Keep the first
 property for each agreement pattern across all sampled programs. Ties retain
 enumeration order. With `method=:friedman`, retain distinct patterns without
-zero-agreement pruning and order by mean within-task rank, scoring zero as 20.
+zero-agreement pruning and order by mean within-task rank, scoring zero as 100.
 The agreement field still records the raw sum of agreement counts.
 """
 function rank_domain_properties(tasks;
@@ -249,12 +250,13 @@ function rank_domain_properties(tasks;
     max_program_cost::Int=6, max_program_evaluations::Int=100_000, max_property_cost::Union{Nothing,Int}=nothing,
     prune_node_by_output::Function=_ -> false, max_output_bytes::Int=21 * 1024^2,
     cache_bytes::Int=128 * 1024^2, timeout::Real=Inf, program_interpreters=Dict(),
-    method::Symbol=:agreement_sum,
+    method::Symbol=:agreement_sum, zero_agreement_score::Int=100,
 )
     method in (:agreement_sum, :friedman) || throw(ArgumentError("unknown domain ranking method: $method"))
     isempty(tasks) && throw(ArgumentError("domain ranking requires at least one task"))
     all(t -> !isempty(t.problem.spec), tasks) || throw(ArgumentError("domain tasks need examples"))
     population_size > 0 || throw(ArgumentError("population_size must be positive"))
+    zero_agreement_score > 0 || throw(ArgumentError("zero_agreement_score must be positive"))
     max_program_cost >= 0 || throw(ArgumentError("max_program_cost must be nonnegative"))
     max_program_evaluations > 0 || throw(ArgumentError("max_program_evaluations must be positive"))
     max_property_evaluations >= 0 || throw(ArgumentError("max_property_evaluations must be nonnegative"))
@@ -307,7 +309,7 @@ function rank_domain_properties(tasks;
         end
         if method == :friedman
             ranked, mean_ranks = _friedman_domain_order(tasks, contexts, sample_sizes,
-                candidates, interpret, cache_bytes, deadline)
+                candidates, interpret, cache_bytes, deadline; zero_agreement_score)
         else
             sort!(ranked; by=entry -> (entry[2], entry[3]))
         end

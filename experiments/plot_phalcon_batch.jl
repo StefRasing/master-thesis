@@ -1,4 +1,6 @@
 # julia --project=. experiments/plot_phalcon_batch.jl [snapshot_dir] [output_dir] [--bounds]
+# Accuracy figures use the shared combined layout, including empty ARC placeholders.
+# Experiment descriptions passed to the composer are caption metadata.
 include("plot_phalcon_ablation.jl")
 
 const BATCH_ROOT = normpath(joinpath(@__DIR__, "..", "data", "phalcon_batch", "daic-20261116"))
@@ -185,24 +187,109 @@ function shared_solves(data, domain, cap)
         if r.solved && default[key][fold].solved]
 end
 
-function shared_performance(data, cap, field, xlabel; return_parts=false)
+function shared_method_labels!(figure)
+    for subplot in figure.subplots
+        annotations = subplot[:annotations]
+        filter!(annotations) do annotation
+            label = string(annotation[3].str)
+            !(occursin("%", label) || label == "/")
+        end
+        for (i, annotation) in enumerate(annotations)
+            if occursin("Final accuracies below graph", string(annotation[3].str))
+                annotations[i] = (annotation[1], annotation[2],
+                    Plots.text("Methods shown below each graph", 7, :black, :center; family="Helvetica"))
+            end
+        end
+    end
+    return figure
+end
+
+function shared_performance(data, cap, field, xlabel; return_parts=false, default_properties=nothing, domains=DOMAINS)
     matched = Dict()
-    for (domain, _) in DOMAINS
+    for (domain, _) in domains
         for method in (cap, :default)
             groups = Dict()
             for (key, folds) in data[domain, method]
                 keep = Dict(index => r for (index, r) in folds
                     if data[domain, cap][key][index].solved &&
-                        data[domain, :default][key][index].solved)
+                        data[domain, :default][key][index].solved &&
+                        (isnothing(default_properties) ||
+                            count(>(0), data[domain, :default][key][index].agreements) == default_properties))
                 isempty(keep) || (groups[key] = keep)
             end
-            @assert Set(first.(keys(groups))) == Set(1:5)
+            @assert !isempty(groups)
+            expected_runs = Set(first.(keys(data[domain, method])))
+            @assert !isnothing(default_properties) || Set(first.(keys(groups))) == expected_runs
             matched[domain, method] = groups
         end
     end
-    domains = Tuple((domain, "$title · Batch $cap") for (domain, title) in DOMAINS)
-    return performance(matched, (cap, :default), field, xlabel;
-        series_label=batch_label, domains=DOMAINS, return_parts)
+    figure = performance(matched, (cap, :default), field, xlabel;
+        series_label=batch_label, domains, return_parts)
+    return return_parts ? figure : shared_method_labels!(figure)
+end
+
+function save_five_property_comparison(data, output)
+    time = shared_performance(data, 5, :seconds, "Execution time (s)";
+        return_parts=true, default_properties=5)
+    enums = shared_performance(data, 5, :programs, "Programs enumerated";
+        return_parts=true, default_properties=5)
+    figure = combined_performance(time, enums; domains=DOMAINS,
+        experiment_title="Batch 5 versus default Phalcon using exactly five properties")
+    shared_method_labels!(figure)
+    # State the additional conditioning directly in this specialized comparison.
+    header = figure.subplots[1]
+    empty!(header[:annotations])
+    annotate!(header, 0.5, 0.5, Plots.text(
+        "Shared solves where default Phalcon uses exactly 5 properties",
+        7, :black, :center; family="Helvetica"))
+    save_figure(figure, output, "combined_shared_solves_batch5_default_exactly5_properties")
+    for (domain, _) in DOMAINS
+        pairs = filter(pair -> count(>(0), pair.default.agreements) == 5,
+            shared_solves(data, domain, 5))
+        counts = [count(pair -> pair.run == run, pairs) for run in 1:5]
+        println("$domain: $(length(pairs)) matched fold-runs, per repetition $counts")
+    end
+end
+
+function save_batch5_with_arc(data, output)
+    root = normpath(joinpath(@__DIR__, "..", "data"))
+    batch_dir = joinpath(root, "arc_sequence", "daic-20261124", "results",
+        "batch", "setting-5.runs", "results")
+    baseline_dir = joinpath(root, "phalcon_arc_full_grammar", "daic-20261123", "results")
+    batch = Dict{Tuple{Int,String},Dict{Int,NamedTuple}}()
+    for path in readdir(batch_dir; join=true)
+        endswith(path, ".json") || continue
+        row = JSON3.read(read(path, String))
+        id, r = row.identity, row.result
+        cfg = id.configuration
+        @assert cfg.algorithm == "phalcon_batch" && cfg.benchmark == "arc"
+        @assert cfg.iterator_options.population_size == 100 && cfg.timeout == 1800
+        @assert r.effective_configuration.phalcon.max_number_of_properties == 5
+        @assert length(r.effective_configuration.phalcon.property_types) == 8
+        key = (parse(Int, cfg.run), String(id.problem))
+        folds = get!(batch, key, Dict{Int,NamedTuple}())
+        @assert !haskey(folds, id.fold)
+        folds[id.fold] = (; solved=Bool(r.solved_test_examples),
+            training_solved=Bool(r.solved_train_examples),
+            seconds=Float64(r.execution_time), programs=Int(r.programs_enumerated),
+            test_indices=Tuple(id.test_indices))
+    end
+    baseline = load_problem_runs(baseline_dir, "arc", 100)
+    @assert length(batch) == length(baseline) == 400
+    @assert Set(keys(batch)) == Set(keys(baseline))
+    for (key, folds) in batch
+        @assert Set(keys(folds)) == Set(keys(baseline[key])) == Set([1])
+        @assert folds[1].test_indices == baseline[key][1].test_indices
+    end
+    data["arc", 5], data["arc", :default] = batch, baseline
+    domains = (DOMAINS..., ("arc", "ARC-AGI-1"))
+    time = shared_performance(data, 5, :seconds, "Execution time (s)"; return_parts=true, domains)
+    enums = shared_performance(data, 5, :programs, "Programs enumerated"; return_parts=true, domains)
+    figure = combined_performance(time, enums; domains,
+        experiment_title="Batch 5 versus default Phalcon on shared solves")
+    shared_method_labels!(figure)
+    save_figure(figure, output, "combined_shared_solves_batch5")
+    println("ARC: $(length(shared_solves(data, "arc", 5))) shared solves, one repetition")
 end
 
 function save_shared_comparisons(data, output)
@@ -211,6 +298,7 @@ function save_shared_comparisons(data, output)
         enums = shared_performance(data, cap, :programs, "Programs enumerated"; return_parts=true)
         figure = combined_performance(time, enums;
             experiment_title="Phalcon batch $cap: performance on shared solves", domains=DOMAINS)
+        shared_method_labels!(figure)
         save_figure(figure, output, "combined_shared_solves_batch$cap")
         save_figure(shared_performance(data, cap, :seconds, "Execution time per fold (s)"),
             output, "06_shared_solves_execution_time_batch$cap")
@@ -230,15 +318,57 @@ function save_shared_comparisons(data, output)
     end
 end
 
+function add_batch_arc!(data)
+    root = normpath(joinpath(@__DIR__, "..", "data"))
+    baseline = load_problem_runs(joinpath(root, "phalcon_arc_full_grammar",
+        "daic-20261123", "results"), "arc", 100)
+    @assert length(baseline) == 400
+    for cap in BATCH_CAPS
+        groups = Dict{Tuple{Int,String},Dict{Int,NamedTuple}}()
+        directory = joinpath(root, "arc_sequence", "daic-20261124", "results",
+            "batch", "setting-$cap.runs", "results")
+        for path in readdir(directory; join=true)
+            endswith(path, ".json") || continue
+            row = JSON3.read(read(path, String))
+            id, r = row.identity, row.result
+            cfg = id.configuration
+            @assert cfg.algorithm == "phalcon_batch" && cfg.benchmark == "arc"
+            @assert cfg.iterator_options.population_size == 100 && cfg.timeout == 1800
+            @assert r.effective_configuration.phalcon.max_number_of_properties == cap
+            @assert length(r.effective_configuration.phalcon.property_types) == 8
+            @assert r.solved_test_examples == (r.test_examples == r.correct_test_examples)
+            key = (parse(Int, cfg.run), String(id.problem))
+            folds = get!(groups, key, Dict{Int,NamedTuple}())
+            @assert !haskey(folds, id.fold)
+            folds[id.fold] = (; solved=Bool(r.solved_test_examples),
+                training_solved=Bool(r.solved_train_examples),
+                seconds=Float64(r.execution_time), programs=Int(r.programs_enumerated),
+                test_indices=Tuple(id.test_indices))
+        end
+        @assert Set(keys(groups)) == Set(keys(baseline))
+        @assert Set(first.(keys(groups))) == Set([1])
+        for (key, folds) in groups
+            @assert Set(keys(folds)) == Set(keys(baseline[key])) == Set([1])
+            @assert folds[1].test_indices == baseline[key][1].test_indices
+        end
+        data["arc", cap] = groups
+        println("ARC batch $cap: ", count(f[1].solved for f in values(groups)), "/400 test solved")
+    end
+    data["arc", :default] = baseline
+    return data
+end
+
 function save_batch_accuracy(data, output; show_bounds=false)
+    add_batch_arc!(data)
+    domains = (DOMAINS..., ("arc", "ARC-AGI-1"))
     time = performance(data, BATCH_SERIES, :seconds, "Execution time (s)";
-        series_label=batch_label, domains=DOMAINS, show_bounds, return_parts=true)
+        series_label=batch_label, domains=domains, show_bounds, return_parts=true)
     enums = performance(data, BATCH_SERIES, :programs, "Programs enumerated";
-        series_label=batch_label, domains=DOMAINS, show_bounds, return_parts=true)
+        series_label=batch_label, domains=domains, show_bounds, return_parts=true)
     add_property_references!(time.panels, data)
     add_property_references!(enums.panels, data)
     figure = combined_performance(time, enums;
-        experiment_title="Phalcon batch: property batch size comparison", domains=DOMAINS)
+        experiment_title="Phalcon batch: property batch size comparison", domains=domains)
     save_figure(figure, output, "combined_accuracy_comparison")
 end
 
@@ -259,6 +389,8 @@ function plot_batch(snapshot=BATCH_ROOT, output=joinpath(snapshot, "plots"); sho
     save_figure(batch_timing(data), output, "04_phase_timing")
     save_figure(batch_properties(data), output, "05_properties_used")
     save_shared_comparisons(data, output)
+    save_five_property_comparison(data, output)
+    save_batch5_with_arc(data, output)
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__

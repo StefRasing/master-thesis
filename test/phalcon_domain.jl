@@ -48,6 +48,23 @@
         [(3, 2, 3), (7, 2, 7), (2, 3, 2), (4, 6, 4), (1, 0, 1)]
     @test friedman.mean_ranks == [1.75, 1.75, 2.5, 4.0, 5.0]
 
+    # Zero agreement must rank after an agreement count above the old score of 20.
+    large_grammar = HerbGrammar.expr2csgrammar(Expr(:block,
+        [Expr(:(=), :Start, value) for value in 1:30]...))
+    large_properties = @csgrammar begin
+        Start = Output > 30
+        Start = Output > 5
+        Output = _arg_out
+    end
+    large_tasks = [(problem=(name="large", spec=[IOExample(Dict{Symbol,Any}(), 31)]),
+        grammar=large_grammar)]
+    corrected = rank_domain_properties(large_tasks; benchmark=Main, grammar=large_properties,
+        property_types=[:Start], rule_cost_func=_ -> 1, population_size=30,
+        method=:friedman, max_property_evaluations=2)
+    @test corrected.sample_sizes == [30]
+    @test [(score, index) for (_, score, index) in corrected.ranked] == [(25, 2), (0, 1)]
+    @test corrected.mean_ranks == [1.0, 2.0]
+
     for task in tasks
         iterator = GeneticIterator(task.grammar, :Start; benchmark=Main, task.problem,
             cost=_ -> 0, rule_costs=ones(Int, 4), population_size=3)

@@ -75,7 +75,7 @@ function run_domain_ranking(config::ExperimentConfig; fold::Union{Nothing,Int}=n
     grammar = domain_property_grammar(tasks, adapter)
     rounds = 1:maximum(length(evaluation_folds(config, task.problem)) for task in tasks)
     isnothing(fold) || fold in rounds || throw(ArgumentError("ranking fold must be in $rounds"))
-    settings = merge((method=:friedman, population_size=100,
+    settings = merge((method=:friedman, population_size=100, zero_agreement_score=100,
         max_property_evaluations=Phalcon.DEFAULT_MAX_PROPERTY_EVALUATIONS), config.phalcon_options)
     validate_config_value(settings)
     interpreters = Dict()

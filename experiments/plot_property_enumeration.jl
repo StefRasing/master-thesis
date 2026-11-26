@@ -2,11 +2,11 @@
 include("plot_phalcon_ablation.jl")
 
 const PROPERTY_RESULTS = joinpath(dirname(dirname(DEFAULT_RESULTS)), "property_enumeration_50000")
-const PROPERTY_DOMAINS = (DOMAINS..., ("arc", "ARC"))
+const PROPERTY_DOMAINS = (("strings", "Strings"), ("bitvectors", "Bit-vectors"), ("arc", "ARC-AGI-1"))
 const PROPERTY_POPULATIONS = (10, 20, 40, 80)
 const PROPERTY_CAP = 10_000
 const PROPERTY_BUDGET = 50_000
-const PROPERTY_BIN_WIDTH = 2_000
+const PROPERTY_BIN_WIDTH = 1_000
 
 function property_searches(root, domain)
     directory = joinpath(root, "$domain.runs", "results")
@@ -26,30 +26,90 @@ function property_searches(root, domain)
     return (; trials, searches, hits=sort!(hits))
 end
 
-function property_histogram(title, stats, summary)
+function property_histogram(title, stats, summary; ylabel="")
     @assert (stats.trials, stats.searches, length(stats.hits)) ==
         (summary.trials, summary.recorded_property_searches, summary.agreement_1_searches)
     @assert count(<=(PROPERTY_CAP), stats.hits) == summary.searches_with_agreement_1_by_10000
-    heading = "$title: $(length(stats.hits))/$(stats.searches) searches reached agreement 1"
-    median_index = summary.agreement_1_index.median
-    p90 = summary.agreement_1_index.p90
-    ax = panel(heading; size=(PAPER_WIDTH, 230), ylabel="Property searches",
-        xlabel="Candidates evaluated (thousands)\n$(stats.trials) trials · Median: $median_index · 90th percentile: $p90",
-        xlims=(-1, 50), xticks=0:5:50, legend=:topright, bottom_margin=4mm)
-    counts = zeros(Int, PROPERTY_BUDGET ÷ PROPERTY_BIN_WIDTH)
+    # Numeric bins are (0, 1000], ..., (9000, 10000].
+    # The final two bins contain later hits and all searches without a 1-agreement hit.
+    counts = zeros(Int, PROPERTY_CAP ÷ PROPERTY_BIN_WIDTH + 2)
     for hit in stats.hits
         @assert 1 <= hit <= PROPERTY_BUDGET
-        counts[cld(hit, PROPERTY_BIN_WIDTH)] += 1
+        counts[min(cld(hit, PROPERTY_BIN_WIDTH), 11)] += 1
     end
-    midpoints = (PROPERTY_BIN_WIDTH / 2000):(PROPERTY_BIN_WIDTH / 1000):50
-    bar!(ax, midpoints, counts; bar_width=1.9, color=first(COLORS), linecolor=:black,
-        linewidth=1, label=false, ylims=(0, 1.16maximum(counts)))
-    vline!(ax, [PROPERTY_CAP / 1000]; color=:black, linestyle=:dash,
-        linewidth=1.1, label="10,000 cap")
-    for (x, n) in zip(midpoints, counts)
-        iszero(n) || annotate!(ax, x, n + max(2, 0.045maximum(counts)), text(string(n), 8, "Helvetica"))
+    counts[12] = stats.searches - length(stats.hits)
+    @assert sum(counts) == stats.searches
+    positions = [collect(1:10); 13.0; 18.0]
+    tick_positions = [2, 4, 6, 8, 10, 13.0, 18.0]
+    labels = ["2k", "4k", "6k", "8k", "10k", ">10k", "Not found"]
+    ax = panel("$title"; ylabel, xlabel="Property enumerations",
+        xlims=(0.3, 21.3), xticks=(tick_positions, labels), xrotation=0,
+        tickfontsize=4, titlefontsize=8, guidefontsize=7,
+        legend=false, bottom_margin=5mm, left_margin=2mm, right_margin=1mm,
+        ylims=(0, 1.25maximum(counts)),
+        yticks=0:(maximum(counts) <= 20 ? 5 : maximum(counts) <= 60 ? 10 : 20):(1.25maximum(counts)))
+    bar!(ax, positions, counts; bar_width=[fill(0.8, 10); 1.6; 2.2],
+        color=[fill("#7A3D16", 10); "#A5A5A5"; "#E2E2E2"],
+        linecolor=:black, linewidth=0.4, label=false)
+    vline!(ax, [10.5]; color=:black, linestyle=:dash, linewidth=0.6, label=false)
+    for (x, n) in zip(positions, counts)
+        iszero(n) || annotate!(ax, x, n + 0.035maximum(counts),
+            Plots.text(string(n), 4, :black; family="Helvetica"))
     end
+    println("$title: bins=$(counts), searches=$(stats.searches), trials=$(stats.trials)")
     return ax
+end
+
+function combined_property_histograms(root, summary)
+    panels = map(PROPERTY_DOMAINS) do (domain, title)
+        property_histogram(title, property_searches(root, domain), summary.domains[Symbol(domain)];
+            ylabel=domain == "strings" ? "Property searches" : "")
+    end
+    header = plot(; framestyle=:none, legend=false, ticks=nothing, showaxis=false,
+        xlims=(0, 1), ylims=(0, 1), margins=0mm)
+    annotate!(header, 0.5, 0.75, Plots.text("Property enumerations required to find a 1-agreement property",
+        9, :black; family="Helvetica"))
+    annotate!(header, 0.5, 0.25, Plots.text(
+        "With a maximum of 50k property enumerations",
+        6, :black; family="Helvetica"))
+    layout = @layout [header{0.19h}; grid(1, 3)]
+    return plot(header, panels...; layout, size=(PAPER_WIDTH, 225), dpi=440)
+end
+
+function cumulative_property_searches(root, summary)
+    panels = map(PROPERTY_DOMAINS) do (domain, title)
+        stats = property_searches(root, domain)
+        expected = summary.domains[Symbol(domain)]
+        @assert stats.searches == expected.recorded_property_searches
+        @assert length(stats.hits) == expected.agreement_1_searches
+        @assert count(<=(PROPERTY_CAP), stats.hits) == expected.searches_with_agreement_1_by_10000
+        budgets = sort!(unique(stats.hits))
+        cumulative = [searchsortedlast(stats.hits, budget) for budget in budgets]
+        @assert issorted(cumulative) && last(cumulative) == length(stats.hits)
+        ax = panel(title; xlabel="Property enumerations",
+            ylabel=domain == "strings" ? "Property searches (%)" : "",
+            xlims=(0, PROPERTY_BUDGET), ylims=(0, 100),
+            xticks=(0:10_000:50_000, ["0", "10k", "20k", "30k", "40k", "50k"]),
+            yticks=0:25:100, yformatter=y -> "$(round(Int, y))%",
+            tickfontsize=5, titlefontsize=8, guidefontsize=7, legend=false,
+            left_margin=2mm, right_margin=2mm, bottom_margin=4mm)
+        percentages = 100 .* [0; cumulative; length(stats.hits)] ./ stats.searches
+        plot!(ax, [0; budgets; PROPERTY_BUDGET], percentages;
+            seriestype=:steppost, color=PHALCON_COLOR, linewidth=1.6, label=false)
+        vline!(ax, [PROPERTY_CAP]; color="#999999", linestyle=:dot,
+            linewidth=0.7, label=false)
+        ax
+    end
+    header = plot(; framestyle=:none, legend=false, ticks=nothing, showaxis=false,
+        xlims=(0, 1), ylims=(0, 1), margins=0mm)
+    annotate!(header, 0.5, 0.75, Plots.text(
+        "Property enumerations required to find a 1-agreement property",
+        9, :black; family="Helvetica"))
+    annotate!(header, 0.5, 0.25, Plots.text(
+        "Cumulative discoveries for three problems in each domain with a maximum of 50k property enumerations",
+        6, :black; family="Helvetica"))
+    layout = @layout [header{0.19h}; grid(1, 3)]
+    return plot(header, panels...; layout, size=(PAPER_WIDTH, 225), dpi=440)
 end
 
 function property_population_panel(root, base, domain, title; legend)
@@ -69,10 +129,10 @@ end
 function plot_property_enumeration(root=PROPERTY_RESULTS, output=root)
     summary = JSON3.read(read(joinpath(root, "summary.json"), String))
     mkpath(output)
+    save_figure(combined_property_histograms(root, summary), output, "property_enumeration_histograms")
+    save_figure(cumulative_property_searches(root, summary), output, "property_enumeration_cumulative")
     panels = map(PROPERTY_DOMAINS) do (domain, title)
         stats = property_searches(root, domain)
-        figure = property_histogram(title, stats, summary.domains[Symbol(domain)])
-        savefig(figure, joinpath(output, "$(domain)_acceptance_1_histogram.png"))
         property_population_panel(root, stats, domain, title; legend=domain == "bitvectors" ? false : :bottomright)
     end
     comparisons = plot(panels[1:2]...; layout=(1, 2), size=(PAPER_WIDTH, 216))
