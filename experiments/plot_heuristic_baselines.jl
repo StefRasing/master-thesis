@@ -116,12 +116,12 @@ function plot_baselines(baseline_root=BASELINE_ROOT, phalcon_root=PHALCON_ROOT,
     )
         training_overlays = first_attempt ? () : string_training_overlays(crossbeam, field)
         label = first_attempt ? xlabel : replace(xlabel, " per fold" => "")
-        figure = performance(data, series, field, label; show_bounds=true, domains, training_overlays,
+        figure = performance(data, series, field, label; show_bounds=false, domains, training_overlays,
             series_label=method -> labels[method], legend_title="Method / split",
             arc_placeholder=!first_attempt)
         save_figure(figure, output, filename)
         if !first_attempt
-            comparison_parts[field] = performance(data, series, field, label; show_bounds=true,
+            comparison_parts[field] = performance(data, series, field, label; show_bounds=false,
                 domains, training_overlays, series_label=method -> labels[method],
                 arc_placeholder=true, return_parts=true)
         end

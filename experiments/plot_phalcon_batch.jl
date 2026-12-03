@@ -7,7 +7,7 @@ const BATCH_ROOT = normpath(joinpath(@__DIR__, "..", "data", "phalcon_batch", "d
 const BATCH_CAPS = (5, 10, 20, 40)
 const BATCH_BASELINE = joinpath(dirname(DEFAULT_RESULTS), "daic-uncapped-20261112-pop100")
 const BATCH_SERIES = (BATCH_CAPS..., :default)
-batch_label(key) = key === :default ? "Default Phalcon" : "Batch $key"
+batch_label(key) = key === :default ? "Default Phalcon" : key === :one ? "Batch 1" : "Batch $key"
 
 function add_default!(data, baseline)
     for (domain, _) in DOMAINS
@@ -160,8 +160,8 @@ function batch_properties(data)
     plot(panels...; layout=(1, 2), size=(PAPER_WIDTH, 245))
 end
 
-function add_property_references!(figure, data)
-    for (index, (domain, _)) in enumerate(DOMAINS)
+function add_property_references!(figure, data; domains=DOMAINS)
+    for (index, (domain, _)) in enumerate(domains)
         groups = data[domain, :default]
         runs = sort!(unique(first.(keys(groups))))
         for (limit, style, label) in ((1, :dashdot, "Default: at most 1 property"),)
@@ -173,7 +173,8 @@ function add_property_references!(figure, data)
             level = sum(rates) / length(rates)
             hline!(figure[index], [level]; color="#777777", linestyle=style,
                 linewidth=1, label=false)
-            annotate!(figure[index], 10.0^(log10(xlims(figure[index])[1]) + 0.04 * log10(xlims(figure[index])[2] / xlims(figure[index])[1])), level + 2, Plots.text("≤1 property", 5, "#777777", :left))
+            annotate!(figure[index], xlims(figure[index])[2] * 1.40, level + (domain == "arc" ? -1 : 1),
+                Plots.text("<=1 property", 7, "#777777", :left))
             println("$domain $label: $level%")
         end
     end
@@ -343,6 +344,7 @@ function add_batch_arc!(data)
             folds[id.fold] = (; solved=Bool(r.solved_test_examples),
                 training_solved=Bool(r.solved_train_examples),
                 seconds=Float64(r.execution_time), programs=Int(r.programs_enumerated),
+                agreements=Int[prop == "failed" ? 0 : prop[2] for prop in r.heuristic],
                 test_indices=Tuple(id.test_indices))
         end
         @assert Set(keys(groups)) == Set(keys(baseline))
@@ -358,17 +360,79 @@ function add_batch_arc!(data)
     return data
 end
 
+function extract_batch_one!(data, domains, output)
+    records = NamedTuple[]
+    for (domain, _) in domains
+        groups = Dict()
+        for (key, folds) in data[domain, :default]
+            derived = Dict()
+            for (index, row) in folds
+                used = count(>(0), row.agreements)
+                result = merge(row, (; solved=row.solved && used <= 1,
+                    training_solved=row.training_solved && used <= 1))
+                derived[index] = result
+                push!(records, (; domain, run=key[1], problem=key[2], fold=index,
+                    test_indices=row.test_indices, properties_used=used,
+                    execution_time=row.seconds, programs_enumerated=row.programs,
+                    solved_test_examples=result.solved,
+                    solved_train_examples=result.training_solved))
+            end
+            groups[key] = derived
+        end
+        data[domain, :one] = groups
+        println("$domain Batch 1: ", count(r.solved for f in values(groups) for r in values(f)),
+            " test solves")
+    end
+    open(joinpath(output, "batch1_from_default.json"), "w") do io
+        JSON3.write(io, (; source="Default Phalcon, population 100",
+            criterion="Solved and properties_used <= 1", records))
+    end
+end
+
 function save_batch_accuracy(data, output; show_bounds=false)
     add_batch_arc!(data)
     domains = (DOMAINS..., ("arc", "ARC-AGI-1"))
-    time = performance(data, BATCH_SERIES, :seconds, "Execution time (s)";
+    extract_batch_one!(data, domains, output)
+    time = performance(data, (BATCH_SERIES..., :one), :seconds, "Execution time (s)";
         series_label=batch_label, domains=domains, show_bounds, return_parts=true)
-    enums = performance(data, BATCH_SERIES, :programs, "Programs enumerated";
-        series_label=batch_label, domains=domains, show_bounds, return_parts=true)
-    add_property_references!(time.panels, data)
-    add_property_references!(enums.panels, data)
-    figure = combined_performance(time, enums;
-        experiment_title="Phalcon batch: property batch size comparison", domains=domains)
+    # Keep the shared axes, but supply grouped method labels without accuracy values.
+    endpoints = deepcopy(time.endpoints)
+    for rows in values(time.endpoints)
+        empty!(rows)
+    end
+    combined_performance(time, deepcopy(time);
+        experiment_title="Phalcon batch: property batch size comparison", domains)
+    for (ax, (domain, _)) in zip(time.panels, domains)
+        xlo, xhi = xlims(ax)
+        for is_test in (true, false)
+            rows = filter(row -> (row[4] === :solid) == is_test, endpoints[domain])
+            batches = filter(row -> row[5] in ("Batch 5", "Batch 10", "Batch 20", "Batch 40"), rows)
+            default = only(filter(row -> row[5] == "Default Phalcon", rows))
+            one = only(filter(row -> row[5] == "Batch 1", rows))
+            weight = is_test ? "Helvetica Bold" : "Helvetica"
+            batch_level = sum(row[1] for row in batches) / length(batches)
+            default_test = only(filter(row -> row[4] === :solid &&
+                row[5] == "Default Phalcon", endpoints[domain]))[1]
+            if !is_test && abs(batch_level - default_test) < 5
+                batch_level = default_test + 6
+            end
+            for (label, level, color) in (
+                ("Batch 5-40", batch_level, "#333333"),
+                ("Default Phalcon", default[1], default[2]),
+            )
+                label_color = is_test ? parse(RGB, color) : training_color(color)
+                annotate!(ax, xhi * 1.40, level,
+                    Plots.text(label; pointsize=7, color=label_color, halign=:left, family=weight))
+            end
+            if is_test
+                annotate!(ax, xhi * 1.40, max(3.0, one[1] - 4),
+                    Plots.text("Batch 1"; pointsize=7, color=parse(RGB, one[2]),
+                        halign=:left, family="Helvetica Bold"))
+            end
+        end
+    end
+    plot!(last(time.panels); right_margin=23mm)
+    figure = plot(time.panels...; layout=(1, 3), size=(1000, 210), dpi=440)
     save_figure(figure, output, "combined_accuracy_comparison")
 end
 

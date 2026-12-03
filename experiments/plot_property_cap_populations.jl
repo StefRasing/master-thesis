@@ -31,7 +31,7 @@ function cap_population_stats(root, domain, population)
     end
     @assert length(problems) == 3 && searches > 0
     expected = domain == "strings" ? 39 : domain == "bitvectors" ? 45 : 9
-    @assert length(keys) <= expected
+    @assert length(keys) == expected
     return (; hits=sort!(hits), searches, trials=length(keys), expected)
 end
 
@@ -39,47 +39,41 @@ function plot_cap_populations(study=CAP_STUDY, output=joinpath(study, "plots"))
     styles = performance_styles(CAP_POPULATIONS)
     stats = Dict((domain, population) => cap_population_stats(study, domain, population)
         for (domain, _) in PROPERTY_DOMAINS for population in CAP_POPULATIONS)
-    partial = any(s.trials < s.expected for s in values(stats))
     panels = map(PROPERTY_DOMAINS) do (domain, title)
-        ax = panel(title; xlabel="Property enumerations",
-            ylabel=domain == "strings" ? "Property searches (%)" : "",
+        ax = panel(""; xlabel="", ylabel="",
             xlims=(0, PROPERTY_BUDGET), ylims=(0, 100),
             xticks=(0:10_000:50_000, ["0", "10k", "20k", "30k", "40k", "50k"]),
             yticks=0:25:100, yformatter=y -> "$(round(Int, y))%",
-            tickfontsize=5, titlefontsize=8, guidefontsize=7, legend=:bottomright,
-            legendfontsize=5, legend_title="Population", legendtitlefontsize=5,
-            left_margin=2mm, right_margin=2mm, bottom_margin=4mm)
-        vline!(ax, [PROPERTY_CAP]; color="#999999", linestyle=:dot, linewidth=0.7, label=false)
-        for (population, (color, marker)) in zip(CAP_POPULATIONS, styles)
+            tickfontsize=7, guidefontsize=8, ytick_direction=:in,
+            top_margin=4mm, left_margin=domain == "strings" ? 7mm : 0mm,
+            right_margin=domain == "arc" ? 23mm : 18mm, bottom_margin=7mm,
+            legend=false)
+        domain == "strings" || plot!(ax; yticks=(collect(0:25:100), fill("", 5)))
+        annotate!(ax, 25_000, 105, Plots.text("Property enumerations",
+            8, :black; family="Helvetica"))
+        if domain == "strings"
+            annotate!(ax, -13_000, 50, Plots.text("Searches reaching\n1-agreement (%)",
+                8, :black; family="Helvetica", rotation=90))
+        end
+        plot!(ax, [PROPERTY_CAP, PROPERTY_CAP], [0, 100]; color="#999999", linestyle=:dot, linewidth=0.7, label=false)
+        annotate!(ax, PROPERTY_CAP + 1_500, 35, Plots.text(
+            "Property cap", 7, :black; family="Helvetica", rotation=90))
+        final_percentages = Float64[]
+        for (population, (color, _)) in zip(CAP_POPULATIONS, styles)
             s = stats[domain, population]
             budgets = sort!(unique([0; s.hits; PROPERTY_BUDGET]))
             percentages = 100 .* searchsortedlast.(Ref(s.hits), budgets) ./ s.searches
             @assert issorted(percentages) && last(percentages) <= 100
-            label = s.trials == s.expected ? "$population" : "$population ($(s.trials)/$(s.expected) trials)"
-            plot!(ax, budgets, percentages; seriestype=:steppost, color, linewidth=1.2, label=false)
-            markers = collect(5_000:8_000:45_000)
-            scatter!(ax, markers, 100 .* searchsortedlast.(Ref(s.hits), markers) ./ s.searches;
-                color, marker, markersize=1.8, markerstrokewidth=0.3, label)
-            println("$domain population $population: $(s.trials)/$(s.expected) trials; " *
-                "$(count(<=(PROPERTY_CAP), s.hits))/$(s.searches) discoveries by 10k; " *
-                "$(length(s.hits))/$(s.searches) by 50k")
+            push!(final_percentages, last(percentages))
+            plot!(ax, budgets, percentages; seriestype=:steppost,
+                color, linewidth=1.2, label=false)
         end
+        annotate!(ax, 52_500, sum(final_percentages) / length(final_percentages),
+            Plots.text("Pop. 10, 25, 50,\n100, 250, 500", 7, :black, :left; family="Helvetica"))
         ax
     end
-    header = plot(; framestyle=:none, legend=false, ticks=nothing, showaxis=false,
-        xlims=(0, 1), ylims=(0, 1), margins=0mm)
-    annotate!(header, 0.5, 0.8, Plots.text(
-        "Property enumerations required to find a 1-agreement property", 9, :black; family="Helvetica"))
-    annotate!(header, 0.5, 0.40, Plots.text(
-        "Cumulative discoveries for three problems in each domain with a maximum of 50k property enumerations",
-        6, :black; family="Helvetica"))
-    if partial
-        annotate!(header, 0.5, 0.08, Plots.text(
-            "ARC populations 100, 250 and 500 have incomplete trial coverage",
-            5, :black; family="Helvetica"))
-    end
-    layout = @layout [header{0.22h}; grid(1, 3)]
-    figure = plot(header, panels...; layout, size=(PAPER_WIDTH, 245), dpi=440)
+    layout = (1, 3)
+    figure = plot(panels...; layout, size=(1000, 210), dpi=440)
     mkpath(output)
     save_figure(figure, output, "property_enumeration_cumulative")
 end

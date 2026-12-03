@@ -12,10 +12,11 @@ const DOMAINS = (("strings", "Strings"), ("bitvectors", "Bitvectors"))
 # GR's PDF backend treats the canvas dimensions as PDF points.
 const PAPER_WIDTH = 504
 const COLUMN_WIDTH = 238
-const COLORS = ("#111111", "#285B80", "#7A3D16", "#5F4175", "#21604A", "#575757")
+# Paul Tol muted palette, with dark colors for legible accuracy text.
+const COLORS = ("#332288", "#117733", "#882255", "#AA4499", "#000000", "#44AA99")
 const MARKERS = (:circle, :rect, :diamond, :utriangle, :dtriangle, :star5)
 # Stable identity for the default algorithm across experiment comparisons.
-const PHALCON_COLOR = "#7A3D16"
+const PHALCON_COLOR = "#882255"
 const PHALCON_MARKER = :diamond
 
 function performance_styles(series; default_keys=("phalcon", :default, 100, "Restarts (uncapped)"))
@@ -76,7 +77,12 @@ panel(title; options...) = plot(; title, fontfamily="Helvetica", titlefontsize=9
     grid=false, left_margin=2mm, right_margin=2mm, bottom_margin=2mm,
     dpi=440, options...)
 
-# Marks at spaced budgets identify the method in grayscale without obscuring the steps.
+# Blend once against the white background so overlapping path segments stay uniform.
+function training_color(color)
+    c = parse(RGB, color)
+    return RGB(0.35 + 0.65c.r, 0.35 + 0.65c.g, 0.35 + 0.65c.b)
+end
+
 # Construct short, evenly spaced dashes in plot coordinates for the GR backend.
 function short_dashed_steps!(ax, x, y, color)
     xlo, xhi = log10.(Plots.xlims(ax))
@@ -92,7 +98,7 @@ function short_dashed_steps!(ax, x, y, color)
         position = 0.0
         while position < distance
             on = phase < 0.020
-            boundary = on ? 0.020 : 0.040
+            boundary = on ? 0.020 : 0.055
             step = min(distance - position, boundary - phase)
             if on && step > 0
                 for t in (position / distance, (position + step) / distance)
@@ -104,11 +110,11 @@ function short_dashed_steps!(ax, x, y, color)
             end
             position += step
             phase += step
-            phase >= 0.040 - 1e-12 && (phase = 0.0)
+            phase >= 0.055 - 1e-12 && (phase = 0.0)
             abs(phase - 0.020) < 1e-12 && (phase = 0.020)
         end
     end
-    plot!(ax, xs, ys; color, linewidth=1.2, label=false)
+    plot!(ax, xs, ys; color=training_color(color), linewidth=0.8, label=false)
 end
 
 function plot_steps!(ax, x, y, color, marker, series_index, linestyle; label=false)
@@ -117,11 +123,9 @@ function plot_steps!(ax, x, y, color, marker, series_index, linestyle; label=fal
     else
         plot!(ax, x, y; seriestype=:steppost, color, linestyle, linewidth=1.2, label=false)
     end
-    lower, upper = log10(first(x)), log10(last(x))
-    budgets = 10 .^ (lower .+ (upper - lower) .* ((1:6) .+ (series_index - 3.5) / 8) ./ 7)
-    levels = y[searchsortedlast.(Ref(x), budgets)]
-    scatter!(ax, budgets, levels; color, marker, markersize=2, markerstrokewidth=0.65,
-        markerstrokecolor=color, label)
+    if label !== false
+        plot!(ax, [NaN], [NaN]; color, linestyle, linewidth=1.2, label)
+    end
 end
 
 function save_figure(figure, output, name)
@@ -175,7 +179,7 @@ function performance(data, series, field, x_label; show_bounds=false,
         upper = max(upper, last(overlay.budgets))
     end
     limits = field === :programs ? (100.0, 10_000_000.0) :
-        field === :seconds ? (0.001, 10_000.0) : (lower / 1.3, upper * 1.12)
+        field === :seconds ? (0.001, 1800.0) : (lower / 1.3, upper * 1.12)
     first_decade, last_decade = ceil(Int, log10(limits[1])), floor(Int, log10(limits[2]))
     decades = first_decade:(compact_layout ? 3 : last_decade - first_decade >= 6 ? 2 : 1):last_decade
     ticks = (10.0 .^ decades, ["1e$exponent" for exponent in decades])
@@ -194,7 +198,7 @@ function performance(data, series, field, x_label; show_bounds=false,
         left_margin=-1mm, right_margin=0mm, top_margin=-1mm, bottom_margin=-1mm) : (;)
     endpoints = Dict(domain => Tuple{Float64,String,Symbol,Symbol,String}[] for (domain, _) in domains)
     panels = map(domains) do (domain, title)
-        heading = arc_placeholder && domain == "bitvectors" ? "Bit-vectors" : title
+        heading = ""
         ax = panel(heading; xscale=:log10, xlims=limits, xticks=ticks,
             ylims=solve_limits, yticks=0:25:100,
             xlabel=compact_layout ? "" : x_label,
@@ -203,11 +207,7 @@ function performance(data, series, field, x_label; show_bounds=false,
             legend=domain == legend_domain ? legend_position : false,
             legend_column=length(domains) == 1 ? 2 : 1,
             legend_title, yformatter=solve_formatter,
-            xrotation=field === :seconds ? 45 : 0, compact...)
-        if field === :seconds
-            vline!(ax, [1800.0]; color=:gray, linewidth=0.8, label=false)
-            annotate!(ax, 5000.0, -12, Plots.text("30 min", 5, :black, :center; rotation=-45, family="Helvetica"))
-        end
+            xrotation=0, compact...)
         if show_bounds
             for (key, (color, _)) in zip(series, styles)
                 groups = data[domain, key]
@@ -248,9 +248,8 @@ function performance(data, series, field, x_label; show_bounds=false,
                 end
                 label = domain == legend_domain ? overlay.label : false
                 if overlay.estimated
-                    plot!(ax, overlay.budgets, overlay.percentages; color, marker, linestyle=:dash,
-                        linewidth=1.4, markersize=2.3, markerstrokewidth=0.7,
-                        markerstrokecolor=:white, label)
+                    plot!(ax, overlay.budgets, overlay.percentages; color=training_color(color), linestyle=:dash,
+                        linewidth=0.8, label)
                 else
                     plot_steps!(ax, [min(limits[1], first(overlay.budgets)); overlay.budgets; curve_end],
                         [0; overlay.percentages; last(overlay.percentages)],
@@ -298,8 +297,6 @@ function performance(data, series, field, x_label; show_bounds=false,
             for (i, entry) in enumerate(entries)
                 y = 6 - i
                 plot!(gutter, [0.03, 0.13], [y, y]; color=entry.color, linewidth=1)
-                scatter!(gutter, [0.08], [y]; color=entry.color, marker=entry.marker,
-                    markersize=1.8, markerstrokewidth=0.4)
                 percentage(value) = isnothing(value) ? "N/A" : string(round(value; digits=1), "%")
                 annotate!(gutter, 0.20, y, Plots.text(entry.method, 5, entry.color, :left))
                 annotate!(gutter, test_right, y,
@@ -311,22 +308,13 @@ function performance(data, series, field, x_label; show_bounds=false,
             return gutter
         end
         if return_parts
-            return (; panels, accuracies=[endpoint_labels(domain) for (domain, _) in domains])
+            return (; panels, accuracies=[endpoint_labels(domain) for (domain, _) in domains], endpoints)
         end
-        heading = field === :seconds ? "Test and training accuracy vs execution time" :
-            "Test and training accuracy vs program enumerations"
-        subtitle = plot(; framestyle=:none, legend=false, ticks=nothing, showaxis=false,
-            xlims=(0, 1), ylims=(0, 1), margins=0mm)
-        annotate!(subtitle, 0.5, 0.92, Plots.text("Final accuracies below graph: test / training",
-            6, :black, :center; family="Helvetica"))
-        layout = grid(3, 1; heights=[0.06, 0.70, 0.24])
+        layout = grid(2, 1; heights=[0.76, 0.24])
+        layout[1, 1] = grid(1, length(panels))
         layout[2, 1] = grid(1, length(panels))
-        layout[3, 1] = grid(1, length(panels))
-        return plot(subtitle, panels..., [endpoint_labels(domain) for (domain, _) in domains]...;
-            layout, size=(PAPER_WIDTH, 280), dpi=440,
-            plot_title=heading, plot_titlevspan=0.035,
-            plot_titlefontsize=7, plot_titlefontfamily="Helvetica")
-
+        return plot(panels..., [endpoint_labels(domain) for (domain, _) in domains]...;
+            layout, size=(PAPER_WIDTH, 250), dpi=440)
     end
     return plot(panels...; layout=(1, length(panels)), link=:y,
         size=(PAPER_WIDTH, length(panels) == 1 ? 300 : 240))
@@ -338,44 +326,53 @@ Missing domains receive empty axes and an empty accuracy panel.
 """
 function combined_performance(time, enums; experiment_title, domains=DOMAINS,
     display_domains=(("strings", "Strings"), ("bitvectors", "Bit-vectors"), ("arc", "ARC-AGI-1")),
-    figure_size=(600, 485))
-    header = plot(; framestyle=:none, legend=false, ticks=nothing, showaxis=false,
-        xlims=(0, 1), ylims=(0, 1), margins=0mm)
-    annotate!(header, 0.5, 0.5, Plots.text(
-        "Final accuracies below graph: test / training",
-        7, :black, :center; family="Helvetica"))
-    time_panels, enum_panels, accuracy_panels = Plots.Plot[], Plots.Plot[], Plots.Plot[]
-    for (domain, title) in display_domains
-        index = findfirst(item -> first(item) == domain, domains)
-        if isnothing(index)
-            for (parts, panels, field) in ((time, time_panels, :seconds), (enums, enum_panels, :programs))
-                reference = first(parts.panels).subplots[1]
-                placeholder = panel(field === :seconds ? title : ""; xscale=:log10,
-                    xlims=Plots.xlims(first(parts.panels)), xticks=reference[:xaxis][:ticks],
-                    ylims=(0, 100), yticks=0:25:100, yformatter=y -> "$(round(Int, y))%",
-                    xlabel=field === :seconds ? "Execution time (s)" : "Programs enumerated",
-                    xrotation=field === :seconds ? 45 : 0,
-                    titlefontsize=7, tickfontsize=5, guidefontsize=6, legend=false,
-                    left_margin=-1mm, right_margin=0mm, top_margin=-1mm, bottom_margin=-1mm)
-                push!(panels, placeholder)
+    figure_size=(1000, 420))
+    panels = Plots.Plot[]
+    for (parts, field) in ((time, :seconds), (enums, :programs))
+        for (column, (domain, _)) in enumerate(display_domains)
+            index = findfirst(item -> first(item) == domain, domains)
+            reference = first(parts.panels)
+            ax = isnothing(index) ? panel(""; xscale=:log10, xlims=Plots.xlims(reference),
+                xticks=reference.subplots[1][:xaxis][:ticks], ylims=(0, 100),
+                yticks=0:25:100, yformatter=y -> "$(round(Int, y))%", legend=false) : parts.panels[index]
+            plot!(ax; title="", xrotation=0,
+                xlabel="", ytick_direction=:in, tickfontsize=7,
+                top_margin=field === :seconds ? 4mm : 0mm,
+                left_margin=0mm, right_margin=18mm, bottom_margin=7mm)
+            xlo, xhi = Plots.xlims(ax)
+            axis_title = field === :seconds ? "Execution time (s)" : "Programs enumerated"
+            annotate!(ax, sqrt(xlo * xhi), field === :seconds ? 105.0 : -16.0,
+                Plots.text(axis_title, 8, :black, :center; family="Helvetica"))
+            column == 1 || plot!(ax; yticks=(collect(0:25:100), fill("", 5)))
+            if !isnothing(index)
+                rows = sort(parts.endpoints[domain]; by=first)
+                positions = Float64[]
+                for row in rows
+                    push!(positions, max(row[1], isempty(positions) ? 3.0 : last(positions) + 7.0))
+                end
+                if !isempty(positions)
+                    positions[end] = min(positions[end], 94.0)
+                    for i in (length(positions) - 1):-1:1
+                        positions[i] = min(positions[i], positions[i + 1] - 7.0)
+                    end
+                end
+                xlo, xhi = Plots.xlims(ax)
+                for ((accuracy, color, _, linestyle, method), y) in zip(rows, positions)
+                    plot!(ax, [xhi, xhi * 2.0], [accuracy, y];
+                        color, linewidth=0.6, label=false)
+                    is_test = linestyle === :solid
+                    weight = is_test ? "Helvetica Bold" : "Helvetica"
+                    label_color = is_test ? parse(RGB, color) : training_color(color)
+                    annotate!(ax, xlo * 1.75, y,
+                        Plots.text(string(round(accuracy; digits=1), "%"); pointsize=7, color=label_color, halign=:left, family=weight))
+                    annotate!(ax, xhi * 1.40, y,
+                        Plots.text(method; pointsize=7, color=label_color, halign=:left, family=weight))
+                end
             end
-            push!(accuracy_panels, plot(; framestyle=:none, legend=false, ticks=nothing, margins=0mm))
-        else
-            plot!(time.panels[index]; title, xlabel="Execution time (s)")
-            plot!(enums.panels[index]; title="", xlabel="Programs enumerated")
-            push!(time_panels, time.panels[index])
-            push!(enum_panels, enums.panels[index])
-            push!(accuracy_panels, enums.accuracies[index])
+            push!(panels, ax)
         end
     end
-    layout = grid(4, 1; heights=[0.045, 0.3975, 0.3975, 0.16])
-    for row in 2:4
-        layout[row, 1] = grid(1, length(display_domains))
-    end
-    return plot(header, time_panels..., enum_panels..., accuracy_panels...;
-        layout, size=figure_size, dpi=440,
-        plot_title="Test and training accuracies vs execution time and program enumerations",
-        plot_titlevspan=0.025, plot_titlefontsize=9, plot_titlefontfamily="Helvetica")
+    return plot(panels...; layout=(2, length(display_domains)), size=figure_size, dpi=440)
 end
 
 function property_enumerations(data, populations; solved::Union{Bool,Nothing}=nothing, domains=DOMAINS)
